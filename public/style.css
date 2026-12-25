@@ -129,3 +129,4 @@ dialog label{margin-top:14px}.err{color:var(--stop);font-weight:700;margin-top:8
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(forced-colors:active){.note i,.key i,#bar i{forced-color-adjust:none}button{border:2px solid ButtonText}}
+#steps .code{font-weight:800}#steps a{grid-column:1/-1;color:inherit;font-weight:700;text-underline-offset:4px;padding-block:12px;justify-self:start}

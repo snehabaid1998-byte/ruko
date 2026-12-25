@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from plan import best_fill, make_plan, say
+from plan import best_fill, make_plan, range_fill, say
 
 T = date(2026, 12, 25)
 A = {"store": "A", "percent": 4, "sizes": [100, 250, 500]}
@@ -34,6 +34,22 @@ class PlanTest(unittest.TestCase):
             p = make_plan("Swiggy", amt, [card(350), card(900, None, "Zomato")], [A, B], T)
             self.assertLessEqual(p["used"], 350)
             self.assertEqual(p["used"] + (p["buy"]["total"] if p["buy"] else 0) + p["pay_directly"], amt)
+
+    def test_any_amount_cards_are_exact_and_in_range(self):
+        for low, high in ((5, 10000), (100, 1000), (500, 10000)):
+            for amt in range(1, 30000, 53):
+                cards = range_fill(amt, low, high)
+                self.assertEqual(sum(cards), amt if amt >= low else 0)
+                self.assertTrue(all(low <= c <= high for c in cards))
+
+    def test_ended_offer_is_dropped(self):
+        old, last = {**A, "ends": "2026-12-24"}, {**A, "ends": "2026-12-25"}
+        self.assertIsNone(make_plan("Swiggy", 500, [], [old], T)["buy"])
+        self.assertEqual(make_plan("Swiggy", 500, [], [last], T)["buy"]["saving"], 20)
+
+    def test_code_is_mentioned_only_when_needed(self):
+        self.assertIn("pay by UPI", say(make_plan("Swiggy", 500, [], [{**A, "code": "X"}], T)))
+        self.assertNotIn("UPI", say(make_plan("Swiggy", 500, [], [A], T)))
 
     def test_nothing_to_save(self):
         self.assertIn("no saving", say(make_plan("Swiggy", 50, [], [A], T)))

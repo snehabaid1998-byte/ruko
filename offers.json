@@ -1,15 +1,43 @@
 {
-  "note": "Example prices, not real offers. Replace them with prices you have checked, and fill in 'checked' with the date.",
+  "note": "Discounts shown on each store's own page on the 'checked' date. Woohoo prices need the code and UPI payment. First-order offers are left out. 'range' means any whole amount between the two values.",
   "brands": {
-    "Swiggy":     [{"store": "Store A", "percent": 4,   "sizes": [100, 250, 500, 1000], "checked": null}, {"store": "Store B", "percent": 5, "sizes": [500, 1000], "checked": null}],
-    "Zomato":     [{"store": "Store A", "percent": 3,   "sizes": [100, 250, 500, 1000], "checked": null}],
-    "Amazon":     [{"store": "Store A", "percent": 2,   "sizes": [100, 500, 1000, 2000], "checked": null}, {"store": "Store C", "percent": 3, "sizes": [1000, 2000], "checked": null}],
-    "Flipkart":   [{"store": "Store B", "percent": 2,   "sizes": [100, 500, 1000], "checked": null}],
-    "Myntra":     [{"store": "Store A", "percent": 5,   "sizes": [250, 500, 1000], "checked": null}, {"store": "Store C", "percent": 6, "sizes": [1000], "checked": null}],
-    "BigBasket":  [{"store": "Store B", "percent": 3,   "sizes": [250, 500, 1000], "checked": null}],
-    "Uber":       [{"store": "Store A", "percent": 3,   "sizes": [100, 250, 500], "checked": null}],
-    "BookMyShow": [{"store": "Store C", "percent": 8,   "sizes": [250, 500, 1000], "checked": null}],
-    "Nykaa":      [{"store": "Store B", "percent": 6,   "sizes": [500, 1000], "checked": null}],
-    "Croma":      [{"store": "Store C", "percent": 2.5, "sizes": [500, 1000, 5000], "checked": null}]
+    "Swiggy": [
+      {"store": "Woohoo", "percent": 3.5, "sizes": [50, 100, 150, 250, 500, 1000, 1500, 2000, 2500, 3000, 5000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/swiggy-instamart-e-gift-voucher"},
+      {"store": "Hubble", "percent": 3, "sizes": [100, 150, 200, 250, 300, 350, 450, 500, 600, 750, 900, 1000, 1250, 1500, 1700, 1750, 2000, 2500, 3000, 4000, 5000, 7500, 10000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/swiggy"}
+    ],
+    "Zomato": [
+      {"store": "Woohoo", "percent": 4, "range": [1000, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/zomato-special-gift-card"},
+      {"store": "Woohoo", "percent": 2.5, "range": [500, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/zomato-e-gift-instant-voucher"},
+      {"store": "Hubble", "percent": 2, "sizes": [1000, 1500, 2000, 3000, 5000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/zomato"}
+    ],
+    "Amazon": [
+      {"store": "Woohoo", "percent": 1.75, "range": [5, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/amazon-shopping-voucher"}
+    ],
+    "Flipkart": [
+      {"store": "Woohoo", "percent": 2, "range": [5, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/flipkart-instant-egift-card"}
+    ],
+    "Myntra": [
+      {"store": "Woohoo", "percent": 3, "range": [50, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/myntra-instant-e-gift-card"},
+      {"store": "Hubble", "percent": 2, "range": [10, 10000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/myntra"}
+    ],
+    "BigBasket": [
+      {"store": "Woohoo", "percent": 3, "range": [50, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/bigbasket-e-gift-card-instant-voucher"},
+      {"store": "Hubble", "percent": 3, "sizes": [100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/bigbasket"}
+    ],
+    "Uber": [
+      {"store": "Woohoo", "percent": 5, "range": [10, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/uber-e-gift-card"},
+      {"store": "Hubble", "percent": 4, "range": [50, 20000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/uber"}
+    ],
+    "BookMyShow": [
+      {"store": "Woohoo", "percent": 4, "range": [100, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/bookmyshow-instant-voucher"},
+      {"store": "Hubble", "percent": 2, "range": [100, 1000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/bookmyshow"}
+    ],
+    "Nykaa": [
+      {"store": "Woohoo", "percent": 6.5, "range": [250, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/nykaa-e-gift-instant-voucher"},
+      {"store": "Hubble", "percent": 5, "range": [250, 10000], "checked": "2026-12-25", "url": "https://www.myhubble.money/gift-cards/nykaa"}
+    ],
+    "Croma": [
+      {"store": "Woohoo", "percent": 3, "range": [500, 10000], "code": "WOOHOO", "ends": "2026-12-31", "checked": "2026-12-25", "url": "https://www.woohoo.in/croma-egift-card"}
+    ]
   }
 }

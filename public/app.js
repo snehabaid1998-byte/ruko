@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('ruko.' + k)) ?? d } catch { return d } }, set: (k, v) => localStorage.setItem('ruko.' + k, JSON.stringify(v)) };
-const rs = n => '₹' + Number(n).toLocaleString('en-IN');
+const rs = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
 const btn = (cls, text) => { const b = el('button', cls, text); b.type = 'button'; return b };
 const icon = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); s.append(u); return s };
@@ -11,10 +11,11 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const ICONS = { Swiggy: 'food', Zomato: 'food', Amazon: 'box', Flipkart: 'box', Myntra: 'shirt', BigBasket: 'basket', Uber: 'cab', BookMyShow: 'ticket', Nykaa: 'beauty', Croma: 'plug' };
 
 let words = {}, base = {}, current = null, editing = null, turn = 0;
-let cards = store.get('cards', []), edits = store.get('offers', {});
+let cards = store.get('cards', []), edits = store.get('discounts', {});
 let lang = store.get('lang', navigator.language?.startsWith('hi') ? 'hi' : 'en');
 const t = (key, v = {}) => (words[lang][key] || key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-const offersFor = b => edits[b] || base[b] || [];
+const offersFor = b => (edits[b] || base[b] || []).filter(o => !o.ends || o.ends >= iso(new Date()));
+const values = o => o.range ? o.range.join('-') : o.sizes.join(', ');
 
 async function api(path, data) {
   let r; try { r = await fetch('/api/' + path, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) }
@@ -101,7 +102,7 @@ function drawOffers() {
   $('offers').replaceChildren(...Object.keys(base).map(brand => {
     const li = el('li'), name = el('strong'); name.append(icon(ICONS[brand] || 'box'), el('span', '', brand)); li.append(name);
     offersFor(brand).forEach((o, i) => {
-      const b = btn('offer'), s = el('span', '', o.store + ' '); s.append(el('small', '', o.checked ? t('checked', { date: nice(o.checked) }) : t('example')));
+      const b = btn('offer'), s = el('span', '', o.store + ' '); if (o.range) s.append(el('small', '', t('anyAmount', { a: rs(o.range[0]), b: rs(o.range[1]) }) + ', ')); s.append(el('small', '', o.checked ? t('checked', { date: nice(o.checked) }) : t('example')));
       b.append(s, el('b', '', t('off', o))); b.setAttribute('aria-label', t('offerAria', { ...o, brand }));
       b.onclick = () => openOffer(brand, i); li.append(b);
     });
@@ -126,17 +127,17 @@ $('cardForm').onsubmit = e => {
 };
 function openOffer(brand, i) {
   const f = $('offerForm'), o = offersFor(brand)[i]; editing = { brand, i };
-  $('offerTitle').textContent = t('offerTitle', { brand }); f.store.value = o.store; f.percent.value = o.percent; f.sizes.value = o.sizes.join(', '); wrong(f);
+  $('offerTitle').textContent = t('offerTitle', { brand }); f.store.value = o.store; f.percent.value = o.percent; f.sizes.value = values(o); wrong(f);
   $('offerBox').showModal();
 }
 $('offerForm').onsubmit = e => {
   if (e.submitter?.value === 'cancel') return;
-  const f = e.target, percent = Number(f.percent.value || NaN), sizes = f.sizes.value.split(/[,\s]+/).filter(Boolean).map(Number);
+  const f = e.target, percent = Number(f.percent.value || NaN), span = f.sizes.value.match(/^\s*(\d+)\s*(?:-|–|to)\s*(\d+)\s*$/), sizes = span ? [+span[1], +span[2]] : f.sizes.value.split(/[,\s]+/).filter(Boolean).map(Number);
   if (!(percent >= 0 && percent <= 90)) { e.preventDefault(); return wrong(f, f.percent, 'badPercent') }
-  if (!sizes.length || sizes.length > 12 || sizes.some(s => !Number.isInteger(s) || s < 1 || s > 100000)) { e.preventDefault(); return wrong(f, f.sizes, 'badSizes') }
+  if (!sizes.length || sizes.length > 30 || span && sizes[1] < sizes[0] * 2 || sizes.some(s => !Number.isInteger(s) || s < 1 || s > 100000)) { e.preventDefault(); return wrong(f, f.sizes, 'badSizes') }
   const { brand, i } = editing;
-  edits[brand] = offersFor(brand).map((o, k) => k === i ? { store: f.store.value.trim() || o.store, percent, sizes, checked: iso(new Date()) } : o);
-  store.set('offers', edits); drawOffers(); toast('offerSaved'); refresh();
+  edits[brand] = offersFor(brand).map((o, k) => k === i ? { store: f.store.value.trim() || o.store, percent, ...(span ? { range: sizes } : { sizes }), checked: iso(new Date()) } : o);
+  store.set('discounts', edits); drawOffers(); toast('offerSaved'); refresh();
 };
 
 /* The answer */
@@ -160,13 +161,15 @@ function drawAnswer({ plan: p }) {
   if (p.buy) {
     const count = {}; p.buy.cards.forEach(c => count[c] = (count[c] || 0) + 1);
     s.push(row('new', t('buyFrom', p.buy), p.buy.total, t('cardsList', { list: Object.entries(count).sort((a, b) => b[0] - a[0]).map(([c, n]) => `${n} × ${rs(c)}`).join(', ') }), t('saves', { percent: p.buy.percent, x: rs(p.buy.saving) })));
+    if (p.buy.code) s.at(-1).append(el('small', 'code', t('useCode', p.buy)));
+    if (p.buy.url) { const a = el('a', '', t('openStore', p.buy)); a.href = p.buy.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; s.at(-1).append(a) }
   }
   if (p.pay_directly) s.push(row('', t('payRest'), p.pay_directly));
   $('steps').replaceChildren(...s);
   $('bar').replaceChildren(...[['own', p.used], ['new', p.buy?.total], ['', p.pay_directly]].filter(x => x[1]).map(([c, n]) => { const i = el('i', c); i.style.flex = n; return i }));
   const today = p.pay_directly + (p.buy ? p.buy.total - p.buy.saving : 0);
   $('sum').textContent = today < p.amount ? t('today', { x: rs(today), y: rs(p.amount) }) : '';
-  $('example').textContent = p.buy && !p.buy.checked ? t('examplePrice') : '';
+  $('example').textContent = p.buy ? p.buy.checked ? t('priceNote', { date: nice(p.buy.checked) }) : t('examplePrice') : '';
   $('paid').hidden = !p.used;
 }
 function askAmount(brand) {

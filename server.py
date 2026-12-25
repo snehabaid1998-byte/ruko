@@ -19,6 +19,7 @@ CATALOG = json.loads((HERE / "offers.json").read_text(encoding="utf-8"))
 BRANDS = list(CATALOG["brands"])
 WORDS = json.loads((HERE / "public" / "words.json").read_text(encoding="utf-8"))
 READ_ALOUD = {"lead", "demo0", "demo1", "demo2", "demo3", "earnSum", "way1", "way2", "way3", "way4", "whyText", "notText", "cardsHelp", "offersHelp"}
+STORES = ("https://www.woohoo.in/", "https://www.myhubble.money/")   # the only sites an answer may link to
 MAX_BODY = 1_500_000           # about 30 seconds of 16 kHz audio, base64 encoded
 DAILY_LIMIT = int(os.environ.get("RUKO_DAILY_LIMIT", "400"))
 recent, today_count = defaultdict(deque), [date.today(), 0]
@@ -72,9 +73,25 @@ def read_wallet(items):
 
 
 def read_offers(items):
-    return [{"store": str(o["store"])[:30], "percent": number(o["percent"], 0, 90),
-             "sizes": [int(number(s, 1, 100000)) for s in o["sizes"][:12]], "checked": o.get("checked")}
-            for o in list(items or [])[:12]]
+    out = []
+    for o in list(items or [])[:12]:
+        offer = {"store": str(o["store"])[:30], "percent": number(o["percent"], 0, 90)}
+        if o.get("range"):
+            low, high = (int(number(s, 1, 100000)) for s in o["range"])
+            if high < low * 2 and high != low:
+                raise Problem("badSizes")
+            offer["range"] = [low, high]
+        else:
+            offer["sizes"] = [int(number(s, 1, 100000)) for s in o["sizes"][:30]]
+        for key in ("checked", "ends"):
+            if o.get(key):
+                offer[key] = date.fromisoformat(o[key]).isoformat()
+        if o.get("code"):
+            offer["code"] = str(o["code"])[:20]
+        if str(o.get("url", "")).startswith(STORES):
+            offer["url"] = o["url"][:200]
+        out.append(offer)
+    return out
 
 
 def answer(d):

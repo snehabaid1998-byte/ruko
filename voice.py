@@ -82,7 +82,7 @@ STANDARD_VOICE = "bulbul:v4-flash"
 CLIPS = HERE / "clips"          # page explanations, recorded ahead of time by make_clips.py
 SPOKEN_HINDI = {"Swiggy": "स्विगी", "Zomato": "ज़ोमैटो", "Amazon": "अमेज़न", "Flipkart": "फ्लिपकार्ट", "Myntra": "मिंत्रा",
                 "BigBasket": "बिग बास्केट", "Uber": "उबर", "BookMyShow": "बुक माय शो", "Nykaa": "नायका", "Croma": "क्रोमा",
-                "Store A": "स्टोर ए", "Store B": "स्टोर बी", "Store C": "स्टोर सी"}
+                "Woohoo": "वूहू", "Hubble": "हबल", "UPI": "यू पी आई"}
 
 
 def for_speech(text, lang):
