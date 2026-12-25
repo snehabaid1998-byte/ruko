@@ -1,0 +1,24 @@
+"""Records the page's fixed explanations once, so Listen is instant and uses no credits.
+Run again after changing words.json. Listen to every clip before publishing."""
+import base64
+
+import server
+import voice
+
+DEFAULTS = {"order": 800, "own": 350, "rest": 450, "save": 18, "pay": 432,
+            "spend": 5000, "percent": 4, "month": 200, "year": 2400}
+KEYS = sorted(k for k in server.READ_ALOUD if not k.startswith("way")) + ["way1+way2+way3+way4"]
+
+if __name__ == "__main__":
+    voice.CLIPS.mkdir(exist_ok=True)
+    wanted = set()
+    for lang in ("en", "hi"):
+        for key in KEYS:
+            text, _ = server.page_text({"key": key, "lang": lang, "values": DEFAULTS})
+            path = voice.clip_path(text, lang)
+            wanted.add(path)
+            if not path.exists():
+                path.write_bytes(base64.b64decode(voice.speak(text, lang, key in server.HAPPY)))
+                print("Recorded", lang, key, path.name, flush=True)
+    for old in set(voice.CLIPS.glob("*.mp3")) - wanted:
+        old.unlink()
