@@ -10,6 +10,10 @@ Built for the Sarvam Year-End Hackathon, Save More Money track.
 2. Copy `.env.example` to `.env` and paste your Sarvam API key after the `=`.
 3. `python server.py`, then open http://localhost:8790
 
+## Put it online
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/snehabaid1998-byte/ruko) reads `render.yaml`, asks for your Sarvam API key, and runs on the free plan. Free apps sleep after 15 quiet minutes, so the first visit can take about a minute.
+
 ## How it uses Sarvam
 
 | Product | Job |

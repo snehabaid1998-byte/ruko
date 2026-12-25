@@ -41,6 +41,8 @@ def spend_credit(ip):
     if len(q) >= 20 or today_count[1] >= DAILY_LIMIT:
         raise Problem("busy")
     q.append(now)
+    if len(recent) > 5000:
+        recent.clear()
     today_count[1] += 1
 
 
@@ -123,6 +125,8 @@ def talk(d, ip):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 30        # drop connections that stall
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(HERE / "public"), **k)
 
@@ -138,14 +142,24 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def visitor(self):
+        """Behind a host's proxy every connection looks the same, so use the address it passes on."""
+        passed_on = self.headers.get("X-Forwarded-For", "") if os.environ.get("BEHIND_PROXY") else ""
+        return passed_on.split(",")[0].strip()[:45] or self.client_address[0]
+
+    def log_message(self, *a):
+        pass            # visitors' addresses are not kept in the logs
+
     def do_GET(self):
         if self.path == "/api/catalog":
             return self.reply(200, CATALOG)
         super().do_GET()
 
     def do_POST(self):
-        size, ip = int(self.headers.get("Content-Length") or 0), self.client_address[0]
+        length, ip = self.headers.get("Content-Length") or "", self.visitor()
+        size = int(length) if length.isdigit() else 0
         if size > MAX_BODY:
+            self.close_connection = True
             return self.reply(413, {"error": "tooLong"})
         try:
             d = json.loads(self.rfile.read(size))

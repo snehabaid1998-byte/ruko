@@ -1,0 +1,21 @@
+# Hosting setup for Render: https://render.com/deploy?repo=https://github.com/snehabaid1998-byte/ruko
+services:
+  - type: web
+    name: ruko
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: HOST
+        value: 0.0.0.0
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: RUKO_DAILY_LIMIT      # most Sarvam calls in a day, to protect credits
+        value: "250"
+      - key: SARVAM_API_KEY        # Render asks for this; never write it here
+        sync: false
