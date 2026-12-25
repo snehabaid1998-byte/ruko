@@ -45,9 +45,16 @@ async function speak(data, b) {
     if (!clips.has(key)) clips.set(key, (await api('speak', data)).audio);
     if (speaking !== b) return;
     sound.src = 'data:audio/mpeg;base64,' + clips.get(key); await sound.play(); if (speaking === b) face(b, 'stop');
-  } catch (e) { if (speaking === b) hush(); if (e.name === 'Error') failed(e) }
+  } catch (e) { if (speaking === b) hush(); if (e.name === 'NotAllowedError') toast('tapListen'); else if (e.name !== 'AbortError') failed(e) }
 }
-sound.onended = hush;
+sound.onended = () => { if (speaking && sound.src.startsWith('data:audio/mpeg')) hush() };
+/* Phones only allow sound that starts with a tap, and answers arrive later. A silent clip on the first tap opens the way. */
+let unlocked = false;
+document.addEventListener('click', () => {
+  if (unlocked || speaking) return;
+  sound.src = 'data:audio/wav;base64,' + btoa(String.fromCharCode(...wav(new Float32Array(800), 16000)));
+  sound.play().then(() => unlocked = true, () => {});
+}, true);
 
 /* The picture: a bill made of ₹100 notes, covered card by card */
 let step = 0;
@@ -222,7 +229,8 @@ $('mic').onclick = async () => {
   $('mic').disabled = true;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) }
   catch { status('noMic'); return } finally { $('mic').disabled = false }
-  const chunks = [], began = Date.now(); rec = new MediaRecorder(stream);
+  try { rec = new MediaRecorder(stream) } catch { stream.getTracks().forEach(x => x.stop()); status('noRecorder'); return }
+  const chunks = [], began = Date.now();
   rec.ondataavailable = e => chunks.push(e.data);
   rec.onstop = async () => {
     clearTimeout(stopTimer); navigator.vibrate?.([40, 60, 40]); stream.getTracks().forEach(x => x.stop()); const type = rec.mimeType; rec = null; $('mic').className = ''; micFace('mic');
