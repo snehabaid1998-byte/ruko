@@ -1,6 +1,6 @@
 # Ruko
 
-**Use the gift card you forgot.** Say what you're about to buy, in Hindi, English or a mix. Ruko tells you which gift card you already have, then the cheapest one to add for the rest.
+**Use the gift card you forgot.** Say what you're about to buy, in any of 10 Indian languages, English or a mix. Ruko tells you which gift card you already have, then the cheapest one to add for the rest.
 
 **[Try it live](https://ruko-ryzs.onrender.com)** (the first visit can take about a minute to wake up)
 
@@ -22,13 +22,16 @@ Built for the Sarvam Year-End Hackathon, Save More Money track.
 |---|---|
 | Saaras v4 | Turns mixed-language speech into text |
 | Sarvam 105B Conversations | Finds the brand, amount and expiry in the sentence |
-| Bulbul v4 Flash | Speaks the answer, and reads the page aloud, in Hindi or English |
+| Sarvam Prism | Gives a probability for every brand. If it isn't sure, or disagrees with Sarvam 105B, Ruko asks instead of guessing |
+| Bulbul v4 Flash | Speaks the answer, and reads the page aloud, in 11 languages |
+| Document AI | Fills in a card's brand, balance and expiry from a photo |
+| Sarvam Translate | Translated the page and spoken answers into 9 languages (`make_words.py`) |
 
 The AI never does the money math. `plan.py` works out the answer with plain arithmetic, and `test_plan.py` checks it.
 
 ## Accessibility
 
-- Every word on the page is in English and Hindi (`public/words.json`), and each explanation has a Listen button.
+- Every word on the page is in English and 10 Indian languages (`public/words/`), and each explanation has a Listen button. English and Hindi are written by hand. The other nine are machine-translated and not yet read by native speakers, so corrections are welcome.
 - Orders can be spoken, typed or tapped. Everything works with a keyboard and has labels for screen readers.
 - A Bigger text button, strong contrast, large buttons, and patterns as well as colors.
 - Motion turns off when the device asks for less of it.
@@ -39,9 +42,11 @@ The AI never does the money math. `plan.py` works out the answer with plain arit
 - Ruko is not connected to these stores or brands and earns nothing from them.
 - Cards are saved only in your browser. Brand, balance and expiry are sent to the server to work out each answer, and are not stored there. Ruko never asks for a card number or PIN.
 - Recordings and sentences go to Sarvam to be understood.
+- Before a card photo is sent, the page has you paint over the card number and PIN on your own device. Sarvam's Document AI keeps uploads for 45 days by default.
+- Bulbul v4 Flash drops the tens from round Kannada numbers (350 is said as 300), so `voice.py` spells those out.
 - Ruko never tells you to buy more gift card value than the order needs.
 
-`clips/` holds the page's explanations, recorded once with `python make_clips.py`. Run it again after changing `words.json`.
+`clips/` holds the page's explanations, recorded once with `python make_clips.py`. Run it again after changing the English or Hindi words.
 
 ## Tests
 

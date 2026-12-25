@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ruko: use the gift card you forgot</title>
-<meta name="description" content="Say what you're about to buy. Ruko finds the gift card you already have, then a cheaper one for the rest.">
+<meta name="description" content="Say what you're about to buy, in any of 11 languages. Ruko finds the gift card you already have, then a cheaper one for the rest.">
 <meta name="theme-color" content="#ffc629">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path fill='%23a91010' d='M30 2h40l28 28v40L70 98H30L2 70V30z'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,9 +30,7 @@
   <span class="logo">Ruko <span lang="hi">रुको</span></span>
   <div class="tools">
     <button type="button" id="bigger" aria-pressed="false"><span aria-hidden="true">A<b>A</b></span><span class="sr" data-t="bigger"></span></button>
-    <div class="lang" role="group" data-aria="langLabel">
-      <button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="hi" lang="hi">हिन्दी</button>
-    </div>
+    <select id="lang" data-aria="langLabel"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="bn" lang="bn">বাংলা</option><option value="ta" lang="ta">தமிழ்</option><option value="te" lang="te">తెలుగు</option><option value="mr" lang="mr">मराठी</option><option value="gu" lang="gu">ગુજરાતી</option><option value="kn" lang="kn">ಕನ್ನಡ</option><option value="ml" lang="ml">മലയാളം</option><option value="pa" lang="pa">ਪੰਜਾਬੀ</option><option value="od" lang="or">ଓଡ଼ିଆ</option></select>
   </div>
 </header>
 <main>
@@ -44,6 +42,7 @@
       <button type="button" id="mic" aria-describedby="hint"><span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span id="micLabel"></span></span></button>
       <p id="hint" data-t="hint"></p>
       <p id="status" role="status"></p>
+      <div id="choices" class="quick"></div>
       <form id="typed"><label for="text" data-t="typeLabel"></label>
         <div><input id="text" maxlength="200" autocomplete="off"><button data-t="check"></button></div></form>
       <h2 class="small" id="tapLabel" data-t="tapLabel"></h2>
@@ -67,10 +66,6 @@
       <ul class="key" aria-hidden="true"><li class="own"><i></i><span data-t="keyOwn"></span></li><li class="new"><i></i><span data-t="keyNew"></span></li><li><i></i><span data-t="keyLeft"></span></li></ul>
       <p id="demoText" aria-live="polite"></p>
       <div class="row"><button type="button" id="demoGo" class="solid"></button><button type="button" class="listen" id="demoSay"></button></div>
-      <fieldset id="sliders" hidden><legend data-t="tryNumbers"></legend>
-        <label><span id="orderName" data-t="demoOrder"></span> <output id="orderOut"></output><input type="range" id="order" aria-labelledby="orderName" min="600" max="1200" step="100" value="800"></label>
-        <label><span id="ownName" data-t="demoOwn"></span> <output id="ownOut"></output><input type="range" id="own" aria-labelledby="ownName" min="50" max="500" step="50" value="350"></label>
-      </fieldset>
     </section>
   </div>
 
@@ -106,9 +101,9 @@
     <div>
       <ol class="ways">
         <li><h3 data-t="way1T"></h3><p data-t="way1"></p></li><li><h3 data-t="way2T"></h3><p data-t="way2"></p></li>
-        <li><h3 data-t="way3T"></h3><p data-t="way3"></p></li><li><h3 data-t="way4T"></h3><p data-t="way4"></p></li>
+        <li><h3 data-t="way3T"></h3><p data-t="way3"></p></li>
       </ol>
-      <div class="row"><button type="button" class="listen" data-say="way1+way2+way3+way4"></button></div>
+      <div class="row"><button type="button" class="listen" data-say="way1+way2+way3"></button></div>
     </div>
   </section>
 
@@ -131,6 +126,7 @@
       <p data-t="offersHelp"></p>
       <div class="row"><button type="button" class="listen" data-say="offersHelp"></button></div>
       <ul id="offers"></ul>
+      <p id="checked" class="quiet"></p>
     </section>
   </div>
 </main>
@@ -138,6 +134,8 @@
 
 <dialog id="cardBox" aria-labelledby="cardTitle"><form method="dialog" id="cardForm" novalidate>
   <h2 id="cardTitle"></h2>
+  <div class="row" id="photoRow"><button type="button" class="line" id="pick" data-t="photo"></button><input type="file" id="file" accept="image/*" hidden></div>
+  <p id="cardNote" class="sum" role="status"></p>
   <label><span data-t="brand"></span><select name="brand"></select></label>
   <label><span data-t="left"></span><span class="rupee"><input name="balance" inputmode="numeric" maxlength="8" autocomplete="off" aria-describedby="cardErr"></span></label>
   <label><span data-t="expiry"></span><input name="expiry" type="date"></label>
@@ -145,13 +143,13 @@
   <div class="row"><button class="solid" value="save" data-t="saveCard"></button><button class="line" value="cancel" data-t="cancel"></button><button class="line" id="remove" value="remove" data-t="remove"></button></div>
 </form></dialog>
 
-<dialog id="offerBox" aria-labelledby="offerTitle"><form method="dialog" id="offerForm" novalidate>
-  <h2 id="offerTitle"></h2>
-  <label><span data-t="store"></span><input name="store" maxlength="30"></label>
-  <label><span data-t="discount"></span><input name="percent" inputmode="decimal" maxlength="5" aria-describedby="offerErr"></label>
-  <label><span data-t="sizes"></span><input name="sizes" maxlength="160" aria-describedby="offerErr"></label>
-  <p class="err" id="offerErr" role="alert"></p>
-  <div class="row"><button class="solid" value="save" data-t="saveOffer"></button><button class="line" value="cancel" data-t="cancel"></button></div>
+<dialog id="photoBox" aria-labelledby="photoTitle"><form method="dialog" id="photoForm" novalidate>
+  <h2 id="photoTitle" data-t="photoTitle"></h2>
+  <p id="photoHelp" data-t="photoHelp"></p>
+  <canvas id="photo" aria-hidden="true"></canvas>
+  <label class="tick"><input type="checkbox" id="hidden" aria-describedby="photoErr"><span data-t="photoOk"></span></label>
+  <p class="err" id="photoErr" role="alert"></p>
+  <div class="row"><button class="solid" id="photoRead" value="read" data-t="photoRead"></button><button type="button" class="line" id="photoClear" data-t="photoClear"></button><button class="line" value="cancel" data-t="cancel"></button></div>
 </form></dialog>
 
 <div id="toast"><span role="status"></span></div>

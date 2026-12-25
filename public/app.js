@@ -6,16 +6,16 @@ const btn = (cls, text) => { const b = el('button', cls, text); b.type = 'button
 const icon = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); s.append(u); return s };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const days = e => Math.round((new Date(e + 'T00:00') - new Date(iso(new Date()) + 'T00:00')) / 864e5);
-const nice = e => new Date(e + 'T00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+const nice = e => new Date(e + 'T00:00').toLocaleDateString((lang === 'od' ? 'or' : lang) + '-IN-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const ICONS = { Swiggy: 'food', Zomato: 'food', Amazon: 'box', Flipkart: 'box', Myntra: 'shirt', BigBasket: 'basket', Uber: 'cab', BookMyShow: 'ticket', Nykaa: 'beauty', Croma: 'plug' };
 
 let words = {}, base = {}, current = null, editing = null, turn = 0;
-let cards = store.get('cards', []), edits = store.get('discounts', {});
-let lang = store.get('lang', navigator.language?.startsWith('hi') ? 'hi' : 'en');
-const t = (key, v = {}) => (words[lang][key] || key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-const offersFor = b => (edits[b] || base[b] || []).filter(o => !o.ends || o.ends >= iso(new Date()));
-const values = o => o.range ? o.range.join('-') : o.sizes.join(', ');
+let cards = store.get('cards', []);
+const LANGS = [...$('lang').options].map(o => o.value), FONTS = { bn: 'Bangla', ta: 'Tamil', te: 'Telugu', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Gurmukhi', od: 'Odia' };
+let lang = store.get('lang', (navigator.language || 'en').slice(0, 2).replace('or', 'od')); if (!LANGS.includes(lang)) lang = 'en';
+const t = (key, v = {}) => (words[lang][key] || words.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const offersFor = b => (base[b] || []).filter(o => !o.ends || o.ends >= iso(new Date()));
 
 async function api(path, data) {
   let r; try { r = await fetch('/api/' + path, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) }
@@ -24,7 +24,7 @@ async function api(path, data) {
 }
 /* Messages are kept as a key and values, so they change language with the page */
 let message = null;
-function status(key, v) { message = key ? [key, v] : null; $('status').textContent = key ? t(key, v) : '' }
+function status(key, v) { message = key ? [key, v] : null; $('choices').replaceChildren(); $('status').textContent = key ? t(key, v) : '' }
 const failed = e => status(words.en[e.message] ? e.message : 'badRequest');
 let toastTimer;
 function toast(key, undo) {
@@ -58,7 +58,7 @@ document.addEventListener('click', () => {
 
 /* The picture: a bill made of ₹100 notes, covered card by card */
 let step = 0;
-function sums() { const order = +$('order').value, own = +$('own').value, rest = order - own, save = rest * .04; return { order, own, rest, save, pay: rest - save } }
+function sums() { const order = 800, own = 350, rest = order - own, save = rest * .04; return { order, own, rest, save, pay: rest - save } }
 function drawDemo() {
   const s = sums(), own = step > 0 ? s.own : 0, fresh = step > 1 ? s.rest : 0;
   document.querySelector('.scene').classList.toggle('found', step > 0);
@@ -66,12 +66,10 @@ function drawDemo() {
   $('notes').querySelectorAll('i').forEach((h, k) => h.className = k * 50 < own ? 'own' : k * 50 < own + fresh ? 'new' : '');
   $('notes').setAttribute('aria-label', t('demoNotes', { order: s.order, own, new: fresh, left: s.order - own - fresh }));
   const text = t('demo' + step, s); if ($('demoText').textContent !== text) $('demoText').textContent = text;
-  $('demoGo').textContent = t('demoGo' + step); $('sliders').hidden = step < 3;
-  for (const k of ['order', 'own']) { $(k + 'Out').textContent = rs(s[k]); $(k).setAttribute('aria-valuetext', rs(s[k])) }
+  $('demoGo').textContent = t('demoGo' + step);
 }
-$('demoGo').onclick = () => { hush(); step = (step + 1) % 4; if (!step) { $('order').value = 800; $('own').value = 350 } drawDemo() };
+$('demoGo').onclick = () => { hush(); step = (step + 1) % 4; drawDemo() };
 $('kurta').onclick = () => { if (!step) $('demoGo').click() };
-$('order').oninput = $('own').oninput = () => { hush(); drawDemo() };
 $('demoSay').onclick = () => speak({ key: 'demo' + step, lang, values: sums() }, $('demoSay'));
 
 /* The gullak: what a year of small savings adds up to */
@@ -108,19 +106,19 @@ function drawCards() {
 function drawOffers() {
   $('offers').replaceChildren(...Object.keys(base).map(brand => {
     const li = el('li'), name = el('strong'); name.append(icon(ICONS[brand] || 'box'), el('span', '', brand)); li.append(name);
-    offersFor(brand).forEach((o, i) => {
-      const b = btn('offer'), s = el('span', '', o.store + ' '); if (o.range) s.append(el('small', '', t('anyAmount', { a: rs(o.range[0]), b: rs(o.range[1]) }) + ', ')); s.append(el('small', '', o.checked ? t('checked', { date: nice(o.checked) }) : t('example')));
-      b.append(s, el('b', '', t('off', o))); b.setAttribute('aria-label', t('offerAria', { ...o, brand }));
-      b.onclick = () => openOffer(brand, i); li.append(b);
+    offersFor(brand).forEach(o => {
+      const a = el('a', 'offer', o.store + ' '), low = o.range ? o.range[0] : Math.min(...o.sizes); a.href = o.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.append(el('b', '', t('off', o)), el('small', '', ' ' + t('cardsFrom', { x: rs(low) }))); a.setAttribute('aria-label', `${brand}, ${t('off', o)}, ${t('cardsFrom', { x: rs(low) })}. ${t('openStore', o)}`); li.append(a);
     });
     return li;
   }));
+  $('checked').textContent = t('checked', { date: nice(Object.values(base).flat().map(o => o.checked).sort()[0]) });
 }
 function wrong(f, field, key) { f.querySelector('.err').textContent = key ? t(key) : ''; f.querySelectorAll('input').forEach(i => i.removeAttribute('aria-invalid')); if (field) { field.setAttribute('aria-invalid', 'true'); field.focus() } }
 function openCard(c = {}) {
   const f = $('cardForm'); editing = c.id ? c : null;
   $('cardTitle').textContent = t(c.id ? 'editTitle' : 'addTitle'); $('remove').hidden = !c.id;
-  f.brand.value = c.brand || Object.keys(base)[0]; f.balance.value = c.balance || ''; f.expiry.value = c.expiry || ''; wrong(f);
+  f.brand.value = c.brand || Object.keys(base)[0]; f.balance.value = c.balance || ''; f.expiry.value = c.expiry || ''; $('cardNote').textContent = ''; $('photoRow').hidden = !!c.id; wrong(f);
   $('cardBox').showModal();
 }
 $('cardForm').onsubmit = e => {
@@ -132,26 +130,41 @@ $('cardForm').onsubmit = e => {
   const c = { id: editing?.id || crypto.randomUUID(), brand: f.brand.value, balance, expiry: f.expiry.value || null };
   saveCards(editing ? cards.map(x => x.id === c.id ? c : x) : [...cards, c]); toast('cardSaved'); refresh();
 };
-function openOffer(brand, i) {
-  const f = $('offerForm'), o = offersFor(brand)[i]; editing = { brand, i };
-  $('offerTitle').textContent = t('offerTitle', { brand }); f.store.value = o.store; f.percent.value = o.percent; f.sizes.value = values(o); wrong(f);
-  $('offerBox').showModal();
-}
-$('offerForm').onsubmit = e => {
-  if (e.submitter?.value === 'cancel') return;
-  const f = e.target, percent = Number(f.percent.value || NaN), span = f.sizes.value.match(/^\s*(\d+)\s*(?:-|–|to)\s*(\d+)\s*$/), sizes = span ? [+span[1], +span[2]] : f.sizes.value.split(/[,\s]+/).filter(Boolean).map(Number);
-  if (!(percent >= 0 && percent <= 90)) { e.preventDefault(); return wrong(f, f.percent, 'badPercent') }
-  if (!sizes.length || sizes.length > 30 || span && sizes[1] < sizes[0] * 2 || sizes.some(s => !Number.isInteger(s) || s < 1 || s > 100000)) { e.preventDefault(); return wrong(f, f.sizes, 'badSizes') }
-  const { brand, i } = editing;
-  edits[brand] = offersFor(brand).map((o, k) => k === i ? { store: f.store.value.trim() || o.store, percent, ...(span ? { range: sizes } : { sizes }), checked: iso(new Date()) } : o);
-  store.set('discounts', edits); drawOffers(); toast('offerSaved'); refresh();
+/* A card photo. The visitor paints over the code here, so it never leaves the phone. */
+let picture;
+$('pick').onclick = () => $('file').click();
+function drawPhoto() { const c = $('photo'); c.getContext('2d').drawImage(picture, 0, 0, c.width, c.height) }
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { picture = await createImageBitmap(f) } catch { return wrong($('cardForm'), null, 'photoBad') }
+  const c = $('photo'), fit = Math.min(1, 1280 / Math.max(picture.width, picture.height)); c.width = picture.width * fit; c.height = picture.height * fit;
+  drawPhoto(); $('hidden').checked = false; $('photoErr').textContent = ''; $('photoBox').showModal();
+};
+$('photoClear').onclick = () => { drawPhoto(); $('hidden').checked = false };
+$('photo').onpointerdown = $('photo').onpointermove = e => {
+  if (!e.buttons) return;
+  const c = $('photo'), g = c.getContext('2d'), box = c.getBoundingClientRect(), k = c.width / box.width, x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k;
+  if (e.type === 'pointerdown') { c.setPointerCapture?.(e.pointerId); g.beginPath(); g.moveTo(x, y) }
+  g.lineWidth = 34 * k; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000'; g.lineTo(x, y); g.stroke();
+};
+$('photoForm').onsubmit = async e => {
+  if (e.submitter?.value === 'cancel') return; e.preventDefault();
+  if (!$('hidden').checked) { $('photoErr').textContent = t('photoTick'); return $('hidden').focus() }
+  const b = $('photoRead'), f = $('cardForm'); b.disabled = true; b.textContent = t('photoReading'); $('photoErr').textContent = '';
+  try {
+    const d = await api('card', { photo: $('photo').toDataURL('image/jpeg', .85).split(',')[1] });
+    if (!$('photoBox').open) return;
+    if (d.brand) f.brand.value = d.brand; if (d.amount) f.balance.value = d.amount; if (d.expiry) f.expiry.value = d.expiry;
+    $('photoBox').close(); $('cardNote').textContent = t('photoCheck'); wrong(f); f.balance.focus();
+  } catch (x) { $('photoErr').textContent = t(words.en[x.message] ? x.message : 'photoNone') }
+  finally { b.disabled = false; b.textContent = t('photoRead') }
 };
 
 /* The answer */
 function show() { $('answer').hidden = false; $('answer').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }) }
 async function check(brand, amount, aloud) {
   const mine = ++turn; hush();
-  const a = await api('plan', { brand, amount, lang, wallet: cards, offers: offersFor(brand) });
+  const a = await api('plan', { brand, amount, lang, wallet: cards });
   if (mine !== turn) return;
   if (message?.[0] === 'needAmount') status();
   current = a; $('brand').value = brand; if (amountNow() !== amount) $('amount').value = amount; drawAnswer(a);
@@ -176,7 +189,7 @@ function drawAnswer({ plan: p }) {
   $('bar').replaceChildren(...[['own', p.used], ['new', p.buy?.total], ['', p.pay_directly]].filter(x => x[1]).map(([c, n]) => { const i = el('i', c); i.style.flex = n; return i }));
   const today = p.pay_directly + (p.buy ? p.buy.total - p.buy.saving : 0);
   $('sum').textContent = today < p.amount ? t('today', { x: rs(today), y: rs(p.amount) }) : '';
-  $('example').textContent = p.buy ? p.buy.checked ? t('priceNote', { date: nice(p.buy.checked) }) : t('examplePrice') : '';
+  $('example').textContent = p.buy ? t('priceNote', { date: nice(p.buy.checked) }) : '';
   $('paid').hidden = !p.used;
 }
 function askAmount(brand) {
@@ -195,12 +208,19 @@ $('paid').onclick = () => {
 };
 
 /* Listening */
+/* Two models disagreed about the brand, so ask instead of guessing */
+function askBrand(d, x) {
+  status('whichBrand', { x }); const go = brand => () => d.intent === 'add_card' ? (status(), openCard({ brand, balance: d.amount, expiry: d.expiry })) : d.amount ? (status(), check(brand, d.amount, true).catch(failed)) : askAmount(brand);
+  const none = btn('', t('noneOfThese')); none.onclick = () => { status(); $('mic').focus() };
+  $('choices').replaceChildren(...d.choices.map(b => { const e = btn('', b); e.onclick = go(b); return e }), none); setTimeout(() => $('choices').firstChild?.focus());
+}
 const micFace = key => { $('micLabel').dataset.t = key; $('micLabel').textContent = t(key) };
 async function understand(data) {
   $('mic').disabled = true; micFace('micWait'); status();
   try {
     const d = await api('hear', data), x = d.heard; status('heard', { x });
-    if (d.intent === 'add_card' && d.brand) openCard({ brand: d.brand, balance: d.amount, expiry: d.expiry });
+    if (d.choices?.length && d.intent !== 'unknown') askBrand(d, x);
+    else if (d.intent === 'add_card' && d.brand) openCard({ brand: d.brand, balance: d.amount, expiry: d.expiry });
     else if (d.intent === 'unknown') status('needBoth', { x });
     else if (!d.brand) status('unknownBrand', { x });
     else if (!d.amount) askAmount(d.brand);
@@ -241,18 +261,21 @@ $('mic').onclick = async () => {
 };
 
 /* Start */
-function setLang(l) {
-  lang = l; store.set('lang', l); document.documentElement.lang = l; hush();
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+async function setLang(l) {
+  if (!words[l]) try { words[l] = await (await fetch(`words/${l}.json`)).json() } catch { $('lang').value = lang; return status('offline') }
+  if (FONTS[l] && !$('font-' + l)) { const f = el('link'); f.id = 'font-' + l; f.rel = 'stylesheet'; f.href = `https://fonts.googleapis.com/css2?family=Anek+${FONTS[l]}:wght@400;500;600;700;800&display=swap`; document.head.append(f) }
+  document.documentElement.style.setProperty('--script', `"Anek ${FONTS[l] || 'Devanagari'}"`);
+  lang = l; store.set('lang', l); document.documentElement.lang = l === 'od' ? 'or' : l; $('lang').value = l; hush();
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
   document.querySelectorAll('[data-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.aria)));
+  if (!rec) micFace('mic');
   document.querySelectorAll('.listen').forEach(b => face(b, 'listen'));
   if (message) status(...message);
   drawDemo(); drawEarn(); drawCards(); drawOffers(); refresh();
 }
 function setBig(on) { store.set('big', on); document.documentElement.classList.toggle('big', on); $('bigger').setAttribute('aria-pressed', on) }
 $('bigger').onclick = () => setBig($('bigger').getAttribute('aria-pressed') !== 'true');
-document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+$('lang').onchange = () => setLang($('lang').value);
 document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak({ key: b.dataset.say, lang }, b));
 $('add').onclick = () => openCard();
 $('sample').onclick = () => {
@@ -260,9 +283,9 @@ $('sample').onclick = () => {
   saveCards([{ brand: 'Swiggy', balance: 350, expiry: on(12) }, { brand: 'Myntra', balance: 1000, expiry: on(75) }, { brand: 'BookMyShow', balance: 240, expiry: null }].map(c => ({ id: crypto.randomUUID(), ...c }))); refresh();
 };
 setBig(store.get('big', false));
-Promise.all([fetch('words.json').then(r => r.json()), api('catalog')]).then(([w, c]) => {
-  words = w; base = c.brands;
+Promise.all([fetch('words/en.json').then(r => r.json()), api('catalog')]).then(async ([w, c]) => {
+  words.en = w; base = c.brands;
   for (const s of [$('brand'), $('cardForm').brand]) s.replaceChildren(...Object.keys(base).map(b => new Option(b)));
   $('brands').replaceChildren(...Object.keys(base).map(b => { const li = el('li'), x = btn(''); x.append(icon(ICONS[b] || 'box'), el('span', '', b)); x.onclick = () => askAmount(b); li.append(x); return li }));
-  micFace('mic'); setLang(lang);
+  const wanted = lang; lang = 'en'; await setLang(wanted); if (wanted !== lang) setLang('en');
 }).catch(() => $('status').textContent = 'Ruko could not load. Refresh to try again. / Ruko नहीं खुला। पेज फिर से खोलिए।');

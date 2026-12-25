@@ -7,7 +7,7 @@ import voice
 
 DEFAULTS = {"order": 800, "own": 350, "rest": 450, "save": 18, "pay": 432,
             "spend": 5000, "percent": 4, "month": 200, "year": 2400}
-KEYS = sorted(k for k in server.READ_ALOUD if not k.startswith("way")) + ["way1+way2+way3+way4"]
+KEYS = sorted(k for k in server.READ_ALOUD if not k.startswith("way")) + ["way1+way2+way3"]
 
 if __name__ == "__main__":
     voice.CLIPS.mkdir(exist_ok=True)

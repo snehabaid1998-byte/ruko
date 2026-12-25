@@ -1,7 +1,11 @@
+import json
+import re
 import unittest
 from datetime import date
+from pathlib import Path
 from plan import best_fill, make_plan, range_fill, say
 
+WORDS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in Path(__file__).parent.glob("public/words/*.json")}
 T = date(2026, 12, 25)
 A = {"store": "A", "percent": 4, "sizes": [100, 250, 500]}
 B = {"store": "B", "percent": 5, "sizes": [500]}
@@ -48,11 +52,20 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(make_plan("Swiggy", 500, [], [last], T)["buy"]["saving"], 20)
 
     def test_code_is_mentioned_only_when_needed(self):
-        self.assertIn("pay by UPI", say(make_plan("Swiggy", 500, [], [{**A, "code": "X"}], T)))
-        self.assertNotIn("UPI", say(make_plan("Swiggy", 500, [], [A], T)))
+        self.assertIn("pay by UPI", say(make_plan("Swiggy", 500, [], [{**A, "code": "X"}], T), WORDS["en"]))
+        self.assertNotIn("UPI", say(make_plan("Swiggy", 500, [], [A], T), WORDS["en"]))
 
     def test_nothing_to_save(self):
-        self.assertIn("no saving", say(make_plan("Swiggy", 50, [], [A], T)))
+        self.assertIn("no saving", say(make_plan("Swiggy", 50, [], [A], T), WORDS["en"]))
+
+    def test_every_language_is_complete_and_keeps_its_numbers(self):
+        gaps = lambda s: sorted(re.findall(r"{\w+}", s))
+        for lang, words in WORDS.items():
+            self.assertEqual(set(words), set(WORDS["en"]), lang)
+            for key, text in words.items():
+                self.assertEqual(gaps(text), gaps(WORDS["en"][key]), (lang, key))
+            text = say(make_plan("Swiggy", 850, [card(350)], [B], T), words)
+            self.assertTrue(all(x in text for x in ("350", "500", "25")), (lang, text))
 
 
 if __name__ == "__main__":

@@ -66,22 +66,18 @@ def n(x):
     return f"{x:g}"
 
 
-def say(plan, lang="en"):
-    """The spoken answer, built from the plan so every number is exact."""
-    b, used, buy, rest = plan["brand"], plan["used"], plan["buy"], plan["pay_directly"]
-    hi, out = lang == "hi", []
+def say(plan, words):
+    """The spoken answer, in the words of one language. Every number comes from the plan."""
+    used, buy, rest = plan["used"], plan["buy"], plan["pay_directly"]
     if not used and not buy:
-        return (f"{b} के लिए अभी कोई बचत नहीं मिली। सीधे पेमेंट कर दीजिए।" if hi
-                else f"Go ahead. I found no saving on {b} for this order.")
-    out.append("रुको!" if hi else "Wait!")
+        return words["sayNone"].format(brand=plan["brand"])
+    out = [words["sayWait"]]
     if used:
-        out.append(f"आपके पुराने {b} कार्ड में से {used} रुपये पहले इस्तेमाल कीजिए।" if hi
-                   else f"First, use {used} rupees from the {b} card you already have.")
+        out.append(words["sayOwn"].format(brand=plan["brand"], used=used))
     if buy:
-        out.append(f"{'फिर ' if used else ''}{buy['store']} से {buy['total']} रुपये का गिफ्ट कार्ड लीजिए। {n(buy['saving'])} रुपये बचेंगे।" if hi
-                   else f"{'Then buy' if used else 'Buy'} {buy['total']} rupees in gift cards from {buy['store']}. You save {n(buy['saving'])} rupees.")
+        out.append(words["sayThen" if used else "sayBuy"].format(store=buy["store"], total=buy["total"], saving=n(buy["saving"])))
         if buy.get("code"):
-            out.append("स्क्रीन पर दिया कोड डालिए और UPI से पेमेंट कीजिए।" if hi else "Use the code on your screen and pay by UPI.")
+            out.append(words["sayCode"])
     if rest:
-        out.append(f"बाकी {rest} रुपये सीधे दीजिए।" if hi else f"Pay the last {rest} rupees normally.")
+        out.append(words["sayRest"].format(rest=rest))
     return " ".join(out)

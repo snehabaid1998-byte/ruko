@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -78,6 +79,44 @@ def understand(text, brands, today=None):
     return clean(r.choices[0].message.content, brands, today)
 
 
+def brand_odds(text, brands):
+    """Sarvam Prism gives a probability for every brand. It only double-checks, so if it fails Ruko carries on."""
+    try:
+        r = client().decisions.create(model="sarvam-prism", state=text, request_options={"timeout_in_seconds": 5, "max_retries": 0}, questions={"brand": {
+            "type": "choice", "instructions": "Which shop or app are they talking about?",
+            "criteria": {**{b: b for b in brands}, "none": "No shop named, or a different shop"}}})
+        return r.answers["brand"].probabilities
+    except Exception as e:
+        print("Prism check skipped:", type(e).__name__, getattr(e, "status_code", ""), flush=True)
+        return {}
+
+
+def other_brands(brand, odds, sure=0.8):
+    """Brands to ask about when the two models disagree or Prism is unsure. Empty means go ahead."""
+    if not brand or not odds or odds.get(brand, 0) >= sure:
+        return []
+    likely = sorted((b for b in odds if b not in ("none", brand) and odds[b] >= 0.05), key=odds.get, reverse=True)
+    return [brand] + likely[:2]
+
+
+CARD = {"type": "object", "properties": {
+    "brand": {"type": "string", "description": "Shop or app this gift card is for, in English"},
+    "balance": {"type": "number", "description": "Money on the card, in rupees"},
+    "expiry": {"type": "string", "description": "Last date the card can be used, as YYYY-MM-DD. Printed dates are day first."}}}
+
+
+def read_card(photo, brands):
+    """Document AI (Sarvam Vision) reads three fields. Card numbers and PINs are never asked for."""
+    docs, end = client().doc_ai, time.time() + 25
+    job = docs.extract(file=[("card.jpg", photo, "image/jpeg")], schema=json.dumps(CARD), language="en-IN", output_format="json", mode="basic")
+    while (state := docs.get_status(job_id=job.job_id).status) not in ("completed", "partially_completed", "failed", "rejected"):
+        if time.time() > end:
+            raise TimeoutError("Document AI took too long")
+        time.sleep(0.7)
+    d = docs.get_results(job_id=job.job_id).result if "completed" in state else {}
+    return clean(json.dumps({"brand": d.get("brand"), "amount": d.get("balance"), "expiry": d.get("expiry"), "intent": "add_card"}), brands, date.today())
+
+
 STANDARD_VOICE = "bulbul:v4-flash"
 CLIPS = HERE / "clips"          # page explanations, recorded ahead of time by make_clips.py
 SPOKEN_HINDI = {"Swiggy": "स्विगी", "Zomato": "ज़ोमैटो", "Amazon": "अमेज़न", "Flipkart": "फ्लिपकार्ट", "Myntra": "मिंत्रा",
@@ -85,19 +124,40 @@ SPOKEN_HINDI = {"Swiggy": "स्विगी", "Zomato": "ज़ोमैटो
                 "Woohoo": "वूहू", "Hubble": "हबल", "UPI": "यू पी आई"}
 
 
+KANNADA_HUNDREDS = ["", "ನೂರ", "ಇನ್ನೂರ", "ಮುನ್ನೂರ", "ನಾನೂರ", "ಐನೂರ", "ಆರುನೂರ", "ಏಳುನೂರ", "ಎಂಟುನೂರ", "ಒಂಬೈನೂರ"]
+KANNADA_TENS = ["", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು"]
+
+
+def kannada_tens(m):
+    """Bulbul v4 Flash drops the tens from round Kannada numbers (it says 350 as 300 and 270 as 200), so spell those out."""
+    whole, part = int(m[1].replace(",", "")), m[2]
+    if whole < 100 or whole % 10 or not whole % 100:
+        return m[0]
+    thousands, hundreds = whole // 1000, KANNADA_HUNDREDS[whole // 100 % 10]
+    words = [f"{'ಒಂದು' if thousands == 1 else thousands} ಸಾವಿರದ"] * bool(thousands) + [hundreds] * bool(hundreds) + [KANNADA_TENS[whole // 10 % 10]]
+    return " ".join(words + (["ದಶಾಂಶ", *part[1:]] if part else []))
+
+
 def for_speech(text, lang):
     """Names are said better when written in the script they belong to."""
-    text = text.replace("Ruko", "रुको ऐप" if lang == "hi" else "रुको")     # in Hindi, "ruko" alone means "wait"
+    text = text.replace("Ruko", "रुको ऐप" if lang == "hi" else "रुको" if lang == "en" else "Ruko")     # in Hindi, "ruko" alone means "wait"
+    if lang == "kn":
+        text = re.sub(r"(\d[\d,]*\d|\d)(\.\d+)?", kannada_tens, text)
     if lang == "hi":
         for name, spoken in SPOKEN_HINDI.items():
             text = re.sub(rf"\b{name}\b", spoken, text)
     return text
 
 
+SPEAKERS = {"en": "aparna_en_companion", "hi": "roopa_hi_companion", "bn": "roopa_bn_conversational", "ta": "nila_ta_customer",
+            "te": "kavitha_te_conversation", "mr": "ishita_mr_conversational", "gu": "pooja_gu_conversational",
+            "kn": "chaitra_kn_conversation", "ml": "nimisha_ml_companion", "pa": "harpreet_pa_narration", "od": "rashmita_or_companion"}
+
+
 def say_with(model, text, lang, speaker=None):
     r = client().text_to_speech.convert(
-        text=text, language_code="hi-IN" if lang == "hi" else "en-IN", model=model,
-        speaker=speaker or ("roopa_hi_companion" if lang == "hi" else "aparna_en_companion"),
+        text=text, language_code=f"{lang}-IN", model=model,
+        speaker=speaker or SPEAKERS[lang],
         output_audio_codec="mp3", request_options={"timeout_in_seconds": 20, "max_retries": 0})
     if getattr(r, "warnings", None):
         print("Voice warning:", r.warnings, getattr(r, "request_id", ""), flush=True)

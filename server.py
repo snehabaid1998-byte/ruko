@@ -7,6 +7,7 @@ import os
 import re
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -17,10 +18,9 @@ from plan import make_plan, say
 HERE = Path(__file__).parent
 CATALOG = json.loads((HERE / "offers.json").read_text(encoding="utf-8"))
 BRANDS = list(CATALOG["brands"])
-WORDS = json.loads((HERE / "public" / "words.json").read_text(encoding="utf-8"))
-READ_ALOUD = {"lead", "demo0", "demo1", "demo2", "demo3", "earnSum", "way1", "way2", "way3", "way4", "whyText", "notText", "cardsHelp", "offersHelp"}
-STORES = ("https://www.woohoo.in/", "https://www.myhubble.money/")   # the only sites an answer may link to
-MAX_BODY = 1_500_000           # about 30 seconds of 16 kHz audio, base64 encoded
+WORDS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (HERE / "public" / "words").glob("*.json")}
+READ_ALOUD = {"lead", "demo0", "demo1", "demo2", "demo3", "earnSum", "way1", "way2", "way3", "whyText", "notText", "cardsHelp", "offersHelp"}
+MAX_BODY = 1_500_000           # about 30 seconds of 16 kHz audio, or one shrunk photo, base64 encoded
 DAILY_LIMIT = int(os.environ.get("RUKO_DAILY_LIMIT", "400"))
 recent, today_count = defaultdict(deque), [date.today(), 0]
 
@@ -72,36 +72,13 @@ def read_wallet(items):
     return out
 
 
-def read_offers(items):
-    out = []
-    for o in list(items or [])[:12]:
-        offer = {"store": str(o["store"])[:30], "percent": number(o["percent"], 0, 90)}
-        if o.get("range"):
-            low, high = (int(number(s, 1, 100000)) for s in o["range"])
-            if high < low * 2 and high != low:
-                raise Problem("badSizes")
-            offer["range"] = [low, high]
-        else:
-            offer["sizes"] = [int(number(s, 1, 100000)) for s in o["sizes"][:30]]
-        for key in ("checked", "ends"):
-            if o.get(key):
-                offer[key] = date.fromisoformat(o[key]).isoformat()
-        if o.get("code"):
-            offer["code"] = str(o["code"])[:20]
-        if str(o.get("url", "")).startswith(STORES):
-            offer["url"] = o["url"][:200]
-        out.append(offer)
-    return out
-
-
 def answer(d):
     brand, amount = d.get("brand"), int(number(d.get("amount"), 1, 100000))
     if brand not in BRANDS:
         raise Problem("pickBrand")
-    lang = "hi" if d.get("lang") == "hi" else "en"
-    offers = read_offers(d["offers"]) if "offers" in d else CATALOG["brands"][brand]
-    p = make_plan(brand, amount, read_wallet(d.get("wallet")), offers)
-    text = say(p, lang)
+    lang = d.get("lang") if d.get("lang") in WORDS else "en"
+    p = make_plan(brand, amount, read_wallet(d.get("wallet")), CATALOG["brands"][brand])
+    text = say(p, WORDS[lang])
     return {"plan": p, "text": text, "lang": lang, "sig": sign(text, lang)}
 
 
@@ -114,18 +91,34 @@ def hear(d, ip):
     text = text.strip()[:300]
     if not text:
         raise Problem("notHeard")
-    return {"heard": text, **voice.understand(text, BRANDS)}
+    # Two models read the sentence at once. Sarvam 105B pulls out the details, Prism says how sure the brand is.
+    with ThreadPoolExecutor(2) as both:
+        details, odds = both.submit(voice.understand, text, BRANDS), both.submit(voice.brand_odds, text, BRANDS)
+        found, unsure = details.result(), voice.other_brands(details.result()["brand"], odds.result())
+    return {"heard": text, **found, "choices": unsure}
+
+
+def card(d, ip):
+    """Reads brand, balance and expiry from a card photo. The page has the visitor hide the code first."""
+    photo = base64.b64decode(str(d.get("photo") or ""))
+    if not photo.startswith(b"\xff\xd8\xff"):
+        raise Problem("photoBad")
+    spend_credit(ip)
+    found = voice.read_card(photo, BRANDS)
+    if not found["brand"] and not found["amount"]:
+        raise Problem("photoNone")
+    return found
 
 
 def page_text(d):
     """Text the page may have read aloud: our own sentences only, with whole numbers filled in."""
-    lang = "hi" if d.get("lang") == "hi" else "en"
+    lang = d.get("lang") if d.get("lang") in WORDS else "en"
     keys = str(d["key"]).split("+")          # "way1+way2" reads two pieces in a row
     if len(keys) > 4 or not set(keys) <= READ_ALOUD:
         raise Problem("badRequest")
     values = {str(k): int(number(v, 0, 100000)) for k, v in (d.get("values") or {}).items()}
     text = " ".join(WORDS[lang][k] for k in keys).format(**values)
-    text = re.sub(r"₹(\d(?:[\d,]*\d)?)", r"\1 रुपये" if lang == "hi" else r"\1 rupees", text)
+    text = re.sub(r"₹(\d(?:[\d,]*\d)?)", rf"\1 {WORDS[lang]['rupees']}", text)
     return text.replace("rupees gift card", "rupee gift card"), lang
 
 
@@ -137,7 +130,7 @@ def talk(d, ip):
         text, lang = str(d.get("text")), str(d.get("lang"))
         if not hmac.compare_digest(sign(text, lang), str(d.get("sig"))):
             raise Problem("askAgain")
-        happy = text.startswith(("Wait!", "रुको!"))      # good news: there is a saving
+        happy = lang in WORDS and text.startswith(WORDS[lang]["sayWait"])      # good news: there is a saving
     if not voice.clip_path(text, lang).exists():
         spend_credit(ip)
     return {"audio": voice.speak(text, lang, happy)}
@@ -182,7 +175,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(413, {"error": "tooLong"})
         try:
             d = json.loads(self.rfile.read(size))
-            route = {"/api/hear": lambda: hear(d, ip), "/api/plan": lambda: answer(d), "/api/speak": lambda: talk(d, ip)}.get(self.path)
+            route = {"/api/hear": lambda: hear(d, ip), "/api/card": lambda: card(d, ip), "/api/plan": lambda: answer(d), "/api/speak": lambda: talk(d, ip)}.get(self.path)
             self.reply(200, route()) if route else self.reply(404, {"error": "Not found"})
         except Problem as e:
             self.reply(400, {"error": str(e)})
