@@ -2,6 +2,8 @@
 
 **Use the gift card you forgot.** Say what you're about to buy, in Hindi, English or a mix. Ruko tells you which gift card you already have, then the cheapest one to add for the rest.
 
+**[Try it live](https://ruko-ryzs.onrender.com)** (the first visit can take about a minute to wake up)
+
 Built for the Sarvam Year-End Hackathon, Save More Money track.
 
 ## Run it

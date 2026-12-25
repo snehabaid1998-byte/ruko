@@ -47,6 +47,8 @@ def spend_credit(ip):
 
 
 def sign(text, lang):
+    if not os.environ.get("SARVAM_API_KEY"):
+        raise Problem("sarvamDown")
     return hmac.new(os.environ["SARVAM_API_KEY"].encode(), f"{lang}|{text}".encode(), hashlib.sha256).hexdigest()
 
 
@@ -177,5 +179,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8790"))
     host = os.environ.get("HOST", "127.0.0.1")
+    if not os.environ.get("SARVAM_API_KEY"):
+        print("SARVAM_API_KEY is missing, so Ruko cannot answer. Add it to .env or your host's settings.", flush=True)
     print(f"Ruko is running at http://localhost:{port}", flush=True)
     ThreadingHTTPServer((host, port), Handler).serve_forever()
