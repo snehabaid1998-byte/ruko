@@ -49,7 +49,7 @@ The AI never does the money math. `plan.py` works out the answer with plain arit
 
 ## Good to know
 
-- **Discounts in `offers.json` were seen on the stores' own pages on the `checked` date**, and each has a link. They are updated by hand and change often, so check at the store before paying. Woohoo's need its code and UPI payment, and drop out after 31 December 2026. First-order offers are left out.
+- **Discounts in `offers.json` were seen on the stores' own pages on the `checked` date**, and each has a link. They are updated by hand and change often, so check at the store before paying. Woohoo's need its code and UPI payment, and drop out after 31 January 2027 unless rechecked. First-order offers are left out.
 - Ruko is not connected to these stores or brands and earns nothing from them.
 - Cards are saved only in your browser. Brand, balance and expiry are sent to the server to work out each answer, and are not stored there. Ruko never asks for a card number or PIN.
 - Recordings and sentences go to Sarvam to be understood.
