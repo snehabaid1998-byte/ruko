@@ -12,7 +12,7 @@ const ICONS = { Swiggy: 'food', Zomato: 'food', Amazon: 'box', Flipkart: 'box', 
 
 let words = {}, base = {}, current = null, editing = null, turn = 0;
 let cards = store.get('cards', []);
-const LANGS = [...$('lang').options].map(o => o.value), FONTS = { bn: 'Bangla', ta: 'Tamil', te: 'Telugu', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Gurmukhi', od: 'Odia' };
+const LANGS = [...$('lang').options].map(o => o.value), FONTS = { bn: 'Bengali', ta: 'Tamil', te: 'Telugu', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Gurmukhi', od: 'Oriya' };
 let lang = store.get('lang', (navigator.language || 'en').slice(0, 2).replace('or', 'od')); if (!LANGS.includes(lang)) lang = 'en';
 const t = (key, v = {}) => (words[lang][key] || words.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const offersFor = b => (base[b] || []).filter(o => !o.ends || o.ends >= iso(new Date()));
@@ -311,8 +311,8 @@ $('mic').onclick = async () => {
 /* Start */
 async function setLang(l) {
   if (!words[l]) try { words[l] = await (await fetch(`words/${l}.json`)).json() } catch { $('lang').value = lang; return status('offline') }
-  if (FONTS[l] && !$('font-' + l)) { const f = el('link'); f.id = 'font-' + l; f.rel = 'stylesheet'; f.href = `https://fonts.googleapis.com/css2?family=Anek+${FONTS[l]}:wght@400;500;600;700;800&display=swap`; document.head.append(f) }
-  document.documentElement.style.setProperty('--script', `"Anek ${FONTS[l] || 'Devanagari'}"`);
+  if (FONTS[l] && !$('font-' + l)) { const f = el('link'); f.id = 'font-' + l; f.rel = 'stylesheet'; f.href = `https://fonts.googleapis.com/css2?family=Noto+Sans+${FONTS[l]}:wght@400;500;600;700&display=swap`; document.head.append(f) }
+  document.documentElement.style.setProperty('--script', `"Noto Sans ${FONTS[l] || 'Devanagari'}"`);
   lang = l; store.set('lang', l); document.documentElement.lang = l === 'od' ? 'or' : l; $('lang').value = l; hush();
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
   document.querySelectorAll('[data-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.aria)));
