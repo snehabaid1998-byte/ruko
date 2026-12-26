@@ -10,7 +10,7 @@ import voice
 WORDS = voice.HERE / "public" / "words"
 LANGS = ["bn", "ta", "te", "mr", "gu", "kn", "ml", "pa", "od"]      # Hindi and English are written by hand
 NAMES = ("Ruko", "Sarvam")       # "Sarvam" would turn into "everything"
-CLEARER = {"title": "Use your forgotten gift cards", "answerSave": "Wait a moment. You can save {x}.", "check": "Check this", "left": "Money left on the card", "stop": "Stop the sound", "close": "Close this message", "listen": "Listen to the audio",
+CLEARER = {"answerSave": "Wait a moment. You can save {x}.", "check": "Check this", "left": "Money left on the card", "stop": "Stop the sound", "close": "Close this message", "listen": "Listen to the audio",
            "keyLeft": "Still to be paid", "amount": "Amount of money", "langLabel": "Choose a language", "cancel": "Go back", "undo": "Undo this change",
            "sayWait": "Wait a moment!", "off": "{percent}% discount", "photoClear": "Start again", "cardsFrom": "cards starting from {x}", "add": "Add a gift card",
            "answerHave": "Wait a moment. You already have {x} on a gift card."}
