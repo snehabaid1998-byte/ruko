@@ -23,6 +23,7 @@
   <g id="i-cab"><path d="M3 16.500v-4l2-1 2-5h10l2 5 2 1v4zM5 11.500h14M10 6.500V4h4v2.500"/><circle cx="7.500" cy="17.500" r="2" fill="currentColor"/><circle cx="16.500" cy="17.500" r="2" fill="currentColor"/></g>
   <g id="i-ticket"><path d="M3 6.500h18v3.500a2 2 0 0 0 0 4v3.500H3V14a2 2 0 0 0 0-4zM14.500 7v2M14.500 11v2M14.500 15v2"/></g>
   <g id="i-beauty"><path d="M8 11h8v10H8zM9.500 11V6.500L14.500 3v8M8 15h8"/></g>
+  <g id="i-ball"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.600 5.600a9 9 0 0 1 0 12.800M18.400 5.600a9 9 0 0 0 0 12.800"/></g>
   <g id="i-plug"><path d="M8.500 3v5M15.500 3v5M6 8h12v3.500a6 6 0 0 1-12 0zM12 17.500V22"/></g>
 </defs></svg>
 <a class="skip" href="#mic" data-t="skip"></a>
@@ -49,27 +50,14 @@
       <ul id="brands" aria-labelledby="tapLabel"></ul>
     </section>
 
-    <section class="demo" aria-labelledby="d">
-      <h2 id="d" data-t="demoTitle"></h2>
-      <div class="scene">
-        <svg id="kurta" viewBox="-12 -42 264 254" aria-hidden="true">
-          <defs><pattern id="booti" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="11" cy="8" r="2.100"/><circle cx="14" cy="11" r="2.100"/><circle cx="11" cy="14" r="2.100"/><circle cx="8" cy="11" r="2.100"/><circle class="eye" cx="11" cy="11" r="1.300"/></pattern></defs>
-          <path class="arch" d="M-12 212V62C-12 40 8 36 18 22 26 4 48 8 62-6 78-26 104-22 120-42c16 20 42 16 58 36 14 14 36 10 44 28 10 14 30 18 30 40v150z"/>
-          <path class="rim" d="M-5 212V64C-5 45 13 41 23 26 31 10 52 13 66-1 81-19 105-16 120-32c15 16 39 13 54 31 14 14 35 11 43 27 10 15 28 19 28 38v148"/>
-          <path class="cloth" d="M92 20 46 33Q31 38 27 54L5 172l32 7 13-62v92h140v-92l13 62 32-7L213 54Q209 38 194 33L148 20Q120 48 92 20z"/><path class="print" d="M92 20 46 33Q31 38 27 54L5 172l32 7 13-62v92h140v-92l13 62 32-7L213 54Q209 38 194 33L148 20Q120 48 92 20z"/>
-          <path class="fold" d="M50 117v92h20q-14-50-20-92zM190 117v92h-34q26-44 34-92z"/>
-          <path class="line" d="M50 118l4-34M190 118l-4-34M8 158l32 7M232 158l-32 7"/>
-          <path class="collar" d="M90 21 94 5Q120 22 146 5L150 21Q120 52 90 21z"/>
-          <path class="collar" d="M111 38h18v88l-9 8-9-8z"/>
-          <g class="button"><circle cx="120" cy="56" r="3.500"/><circle cx="120" cy="78" r="3.500"/><circle cx="120" cy="100" r="3.500"/></g>
-          <g transform="translate(-3 6)"><g id="oldcard"><rect x="141" y="86" width="42" height="58" rx="5"/><path class="bow" d="M141 104h42M162 86v58"/><path class="bow" d="M162 104c-4-9-13-9-11-3 1 3 6 3 11 3 5 0 10 0 11-3 2-6-7-6-11 3z"/></g>
-          <path class="pocket" d="M138 108h48v44l-24 14-24-14z"/><path class="stitch" d="M143 114h38v35l-19 11-19-11z"/></g>
-        </svg>
-        <div id="notes" role="img"></div>
-      </div>
-      <ul class="key" aria-hidden="true"><li class="own"><i></i><span data-t="keyOwn"></span></li><li class="new"><i></i><span data-t="keyNew"></span></li><li><i></i><span data-t="keyLeft"></span></li></ul>
-      <p id="demoText" aria-live="polite"></p>
-      <div class="row"><button type="button" id="demoGo" class="solid"></button><button type="button" class="listen" id="demoSay"></button></div>
+    <section class="fall" aria-labelledby="f">
+      <h2 id="f" data-t="fallTitle"></h2>
+      <p data-t="fallLead"></p>
+      <div class="row" role="group" aria-labelledby="f"><button type="button" class="line" data-way="direct" data-t="growPay"></button><button type="button" class="line" data-way="cards" data-t="growCard"></button></div>
+      <p id="fallSum" class="sum" aria-live="polite"></p>
+      <div id="flow"><svg id="wallet" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="150" rx="20"/><path class="seam" vector-effect="non-scaling-stroke" d="M12 24h376M12 138h376"/></svg><i class="clasp" aria-hidden="true"></i><ul id="stream"></ul></div>
+      <p id="fallNote" class="quiet"></p>
+      <div class="row"><button type="button" class="listen" data-say="fallLead"></button></div>
     </section>
   </div>
 
@@ -87,29 +75,51 @@
     <div class="row" id="acts"><button type="button" class="listen" id="play"></button><button type="button" id="paid" class="solid" data-t="paid"></button></div>
   </section>
 
+  <section class="demo" aria-labelledby="d">
+    <h2 id="d" data-t="demoTitle"></h2>
+    <div class="scene">
+      <div id="notes" role="img"></div>
+    </div>
+    <div><ul class="key" aria-hidden="true"><li class="own"><i></i><span data-t="keyOwn"></span></li><li class="new"><i></i><span data-t="keyNew"></span></li><li><i></i><span data-t="keyLeft"></span></li></ul>
+    <p id="demoText" aria-live="polite"></p>
+    <div class="row"><button type="button" id="demoGo" class="solid"></button><button type="button" class="listen" id="demoSay"></button></div></div>
+  </section>
+
   <section class="earn" aria-labelledby="e">
     <div class="pot">
       <h2 id="e" data-t="earnTitle"></h2>
       <p data-t="earnLead"></p>
-      <svg id="gullak" viewBox="0 0 240 214" aria-hidden="true">
-        <path class="clay" d="M120 26c10 0 15 6 15 13 0 5-3 9-6 12 50 7 87 40 87 82 0 38-26 62-52 70H76c-26-8-52-32-52-70 0-42 37-75 87-82-3-3-6-7-6-12 0-7 5-13 15-13z"/>
-        <path class="shade" d="M160 58c30 15 47 42 47 69 0 38-26 62-52 70h-34c40-14 62-42 62-78 0-24-8-44-23-61z"/>
-        <g class="petal"><circle cx="74" cy="76" r="4"/><circle cx="82" cy="84" r="4"/><circle cx="66" cy="84" r="4"/><circle cx="74" cy="92" r="4"/><circle cx="166" cy="76" r="4"/><circle cx="174" cy="84" r="4"/><circle cx="158" cy="84" r="4"/><circle cx="166" cy="92" r="4"/></g>
-        <path class="slot" d="M100 70h40"/><path class="band" d="M40 101q9-13 18 0M182 101q9-13 18 0"/>
-        <ellipse class="hole" cx="120" cy="139" rx="73" ry="50"/><g id="coins"></g>
-      </svg>
       <label><span id="spendName" data-t="earnSpend"></span> <output id="spendOut"></output><input type="range" id="spend" aria-labelledby="spendName" min="1000" max="10000" step="500" value="5000"></label>
       <label><span id="percentName" data-t="earnPercent"></span> <output id="percentOut"></output><input type="range" id="percent" aria-labelledby="percentName" min="1" max="10" step="1" value="4"></label>
-      <p id="earnSum" class="sum" aria-live="polite"></p>
-      <p class="quiet" data-t="earnNote"></p>
-      <div class="row"><button type="button" class="listen" id="earnSay"></button></div>
+      <label><span id="yearsName" data-t="earnYears"></span> <output id="yearsOut"></output><input type="range" id="years" aria-labelledby="yearsName" min="2" max="10" step="1" value="5"></label>
     </div>
     <div>
+      <h3 id="growTitle"></h3>
+      <dl id="grow"><div><dt data-t="growPay"></dt><dd></dd><i></i></div><div><dt data-t="growCard"></dt><dd></dd><i></i></div><div><dt data-t="growKeep"></dt><dd></dd><i></i></div></dl>
+      <p id="earnSum" aria-live="polite"></p>
+      <p class="quiet" data-t="earnNote"></p>
+      <div class="row"><button type="button" class="listen" id="earnSay"></button></div>
       <ol class="ways">
         <li><h3 data-t="way1T"></h3><p data-t="way1"></p></li><li><h3 data-t="way2T"></h3><p data-t="way2"></p></li>
         <li><h3 data-t="way3T"></h3><p data-t="way3"></p></li>
       </ol>
       <div class="row"><button type="button" class="listen" data-say="way1+way2+way3"></button></div>
+    </div>
+  </section>
+
+  <section class="phone" aria-labelledby="ph">
+    <div>
+      <h2 id="ph" data-t="phoneTitle"></h2>
+      <p data-t="phoneLead"></p>
+      <div class="row" role="group" aria-labelledby="ph"><button type="button" class="line" data-place="app" data-t="phoneApp"></button><button type="button" class="line" data-place="shop" data-t="phoneShop"></button></div>
+      <ol id="how"></ol>
+      <p class="safe" data-t="codeSafe"></p>
+      <div class="row"><button type="button" class="listen" id="howSay"></button></div>
+    </div>
+    <div>
+      <div id="screen" aria-hidden="true"><div><b id="screenText"></b><div class="ecard"><span id="screenBrand"></span><strong>₹500</strong><small>•••• •••• 4821</small></div><i class="bars"></i><svg viewBox="0 0 24 24" class="ic"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div></div>
+      <h3 id="whereTitle"></h3>
+      <ul id="where" aria-labelledby="whereTitle"></ul>
     </div>
   </section>
 
@@ -128,6 +138,13 @@
       <button type="button" id="sample" class="line" data-t="sample"></button>
     </section>
     <section aria-labelledby="p">
+      <h2 id="st" data-t="storesTitle"></h2>
+      <p data-t="storesHelp"></p>
+      <ul class="stores" aria-labelledby="st">
+        <li><a href="https://www.woohoo.in/" target="_blank" rel="noopener noreferrer"><b>Woohoo</b> woohoo.in</a><p data-t="storeWoohoo"></p></li>
+        <li><a href="https://www.myhubble.money/" target="_blank" rel="noopener noreferrer"><b>Hubble</b> myhubble.money</a><p data-t="storeHubble"></p></li>
+      </ul>
+      <div class="row"><button type="button" class="listen" data-say="storesHelp"></button></div>
       <h2 id="p" data-t="offersTitle"></h2>
       <p data-t="offersHelp"></p>
       <div class="row"><button type="button" class="listen" data-say="offersHelp"></button></div>

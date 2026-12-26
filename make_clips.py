@@ -6,8 +6,9 @@ import server
 import voice
 
 DEFAULTS = {"order": 800, "own": 350, "rest": 450, "save": 18, "pay": 432,
-            "spend": 5000, "percent": 4, "month": 200, "year": 2400}
-KEYS = sorted(k for k in server.READ_ALOUD if not k.startswith("way")) + ["way1+way2+way3"]
+            "spend": 5000, "percent": 4, "month": 200, "years": 5, "rate": 6, "saved": 12000, "grown": 13954}
+GROUPS = ["way1+way2+way3", "app1+app2+app3+codeSafe", "app1+shop2+shop3+codeSafe"]      # read in one go
+KEYS = sorted(server.READ_ALOUD - set("+".join(GROUPS).split("+"))) + GROUPS
 
 if __name__ == "__main__":
     voice.CLIPS.mkdir(exist_ok=True)

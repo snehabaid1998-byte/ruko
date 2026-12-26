@@ -6,6 +6,12 @@
 
 Built for the Sarvam Year-End Hackathon, Save More Money track.
 
+## What the page teaches
+
+- **The wallet:** five ₹500 payments pour out of it, as plain money or as cards bought for less. The prices are the real ones in `offers.json`.
+- **What you keep:** savings add up on their own, but they only compound if they are put somewhere that pays interest. The calculator shows both, using 6% a year as an example rate. It is not financial advice.
+- **Your phone is the card:** how to use a digital card in an app or at a counter, and which brands take it where. That comes from each card's page on Woohoo (`shops` in `offers.json`).
+
 ## Run it
 
 1. `pip install -r requirements.txt`

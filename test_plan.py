@@ -57,6 +57,10 @@ class PlanTest(unittest.TestCase):
         self.assertIn("pay by UPI", say(make_plan("Swiggy", 500, [], [{**A, "code": "X"}], T), WORDS["en"]))
         self.assertNotIn("UPI", say(make_plan("Swiggy", 500, [], [A], T), WORDS["en"]))
 
+    def test_every_shop_brand_is_listed(self):
+        d = json.loads((Path(__file__).parent / "offers.json").read_text(encoding="utf-8"))
+        self.assertLessEqual(set(d["shops"]), set(d["brands"]))
+
     def test_nothing_to_save(self):
         self.assertIn("no saving", say(make_plan("Swiggy", 50, [], [A], T), WORDS["en"]))
 
@@ -81,6 +85,15 @@ class UnderstandTest(unittest.TestCase):
         self.assertEqual(voice.simple_read("swiggy, 1,250 rupees", BRANDS)["amount"], 1250)
         for text in ("Swiggy or Zomato 500", "Swiggy", "Swiggy 350, no 450", "Swiggy 900000"):
             self.assertIsNone(voice.simple_read(text, BRANDS), text)
+
+    def test_quarter_words_are_worked_out(self):
+        for text, amount in (("नायका से सवा पाँच सौ की लिपस्टिक", 525), ("Swiggy, paune chaar sau", 375), ("साढ़े तीन हज़ार", 3500), ("Zomato saade teen sau", 350)):
+            self.assertEqual(voice.quarters(text), [amount])
+        self.assertEqual(voice.quarters("Swiggy, 800 rupees"), [])
+
+    def test_inox_means_pvr(self):
+        self.assertEqual(voice.named_in("INOX tickets 700", BRANDS), ["PVR"])
+        self.assertEqual(voice.named_in("PVR or BookMyShow", BRANDS), ["BookMyShow", "PVR"])
 
     def test_asks_only_when_prism_does_not_back_the_pick(self):
         self.assertEqual(voice.unsure("150", {"150": 0.9, "1500": 0.1}, 0.6), [])

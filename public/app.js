@@ -8,7 +8,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const days = e => Math.round((new Date(e + 'T00:00') - new Date(iso(new Date()) + 'T00:00')) / 864e5);
 const nice = e => new Date(e + 'T00:00').toLocaleDateString((lang === 'od' ? 'or' : lang) + '-IN-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const ICONS = { Swiggy: 'food', Zomato: 'food', Amazon: 'box', Flipkart: 'box', Myntra: 'shirt', BigBasket: 'basket', Uber: 'cab', BookMyShow: 'ticket', Nykaa: 'beauty', Croma: 'plug' };
+const ICONS = { Swiggy: 'food', Zomato: 'food', Amazon: 'box', Flipkart: 'box', Myntra: 'shirt', BigBasket: 'basket', Uber: 'cab', BookMyShow: 'ticket', Nykaa: 'beauty', Croma: 'plug', Decathlon: 'ball', PVR: 'ticket' };
 
 let words = {}, base = {}, current = null, editing = null, turn = 0;
 let cards = store.get('cards', []);
@@ -56,12 +56,31 @@ document.addEventListener('click', () => {
   sound.play().then(() => unlocked = true, () => {});
 }, true);
 
+/* The wallet: five ₹500 payments pour out, as plain money or as cards bought for less. Prices are the real ones in the list. */
+let way = 'cards';
+const VALUE = 500, best = b => Math.max(0, ...offersFor(b).filter(o => o.range ? o.range[0] <= VALUE && VALUE <= o.range[1] : o.sizes.includes(VALUE)).map(o => o.percent));
+function drawFlow() {
+  const list = ['Swiggy', 'Uber', 'Nykaa', 'Zomato', 'PVR', 'Decathlon', 'Myntra', 'Amazon'].map(b => [b, VALUE * (1 - best(b) / 100)]).filter(x => x[1] < VALUE).slice(0, 5), cards = way === 'cards';
+  document.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === way));
+  $('flow').className = way;
+  $('stream').replaceChildren(...list.map(([b, pay], i) => {
+    const li = el('li'); li.style.setProperty('--i', i);
+    li.append(icon(ICONS[b]), el('b', '', b), el('strong', '', rs(VALUE)), el('small', '', t('youPay', { x: rs(cards ? pay : VALUE) }))); return li;
+  }));
+  const value = VALUE * list.length, paid = list.reduce((s, x) => s + x[1], 0);
+  $('fallSum').textContent = cards ? t('fallCards', { value: rs(value), paid: rs(paid), kept: rs(value - paid) }) : t('fallDirect', { value: rs(value) });
+  $('fallNote').textContent = cards ? t('priceNote', { date: nice(Object.values(base).flat().map(o => o.checked).sort()[0]) }) : '';
+}
+/* One smooth pour when it comes into view, then it stays still */
+const pour = () => { const f = $('flow'); f.classList.remove('out'); for (const li of $('stream').children) li.style.setProperty('--drop', li.offsetTop + li.offsetHeight + 'px'); f.offsetWidth; f.classList.add('out') };
+const firstPour = new IntersectionObserver((e, o) => { if (e.at(-1).isIntersecting) { pour(); o.disconnect() } }, { threshold: .15 });
+document.querySelectorAll('[data-way]').forEach(b => b.onclick = () => { if (way !== b.dataset.way) { way = b.dataset.way; drawFlow(); pour() } });
+
 /* The picture: a bill made of ₹100 notes, covered card by card */
 let step = 0;
 function sums() { const order = 800, own = 350, rest = order - own, save = rest * .04; return { order, own, rest, save, pay: rest - save } }
 function drawDemo() {
   const s = sums(), own = step > 0 ? s.own : 0, fresh = step > 1 ? s.rest : 0;
-  document.querySelector('.scene').classList.toggle('found', step > 0);
   if ($('notes').children.length !== s.order / 100) $('notes').replaceChildren(...Array.from({ length: s.order / 100 }, () => { const n = el('div', 'note'); n.append(el('i'), el('i'), el('b', '', '₹100')); return n }));
   $('notes').querySelectorAll('i').forEach((h, k) => h.className = k * 50 < own ? 'own' : k * 50 < own + fresh ? 'new' : '');
   $('notes').setAttribute('aria-label', t('demoNotes', { order: s.order, own, new: fresh, left: s.order - own - fresh }));
@@ -69,25 +88,37 @@ function drawDemo() {
   $('demoGo').textContent = t('demoGo' + step);
 }
 $('demoGo').onclick = () => { hush(); step = (step + 1) % 4; drawDemo() };
-$('kurta').onclick = () => { if (!step) $('demoGo').click() };
 $('demoSay').onclick = () => speak({ key: 'demo' + step, lang, values: sums() }, $('demoSay'));
 
-/* The gullak: what a year of small savings adds up to */
-const SLOTS = [[174, 4], [157, 6], [140, 6], [123, 6], [106, 5]].flatMap(([y, n]) => Array.from({ length: n }, (_, i) => [120 + (i - (n - 1) / 2) * 21, y]).sort((a, b) => Math.abs(a[0] - 120) - Math.abs(b[0] - 120)));
-const earned = () => { const spend = +$('spend').value, percent = +$('percent').value, month = spend * percent / 100; return { spend, percent, month, year: month * 12 } };
+/* What the savings come to: they add up, and compound only once they earn interest. RATE is an example, about what bank deposits pay. */
+const RATE = 6;
+function earned() {
+  const spend = +$('spend').value, percent = +$('percent').value, years = +$('years').value, month = spend * percent / 100, r = RATE / 1200, saved = month * 12 * years;
+  return { spend, percent, years, rate: RATE, month, saved, grown: Math.round(month * ((1 + r) ** (years * 12) - 1) / r) };
+}
 function drawEarn() {
-  const e = earned(), n = Math.min(SLOTS.length, Math.ceil(e.year / 300)), box = $('coins');
-  while (box.children.length > n) box.lastChild.remove();
-  while (box.children.length < n) {
-    const [x, y] = SLOTS[box.children.length], g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = `<circle cx="${x}" cy="${y}" r="10.500"/><text x="${x}" y="${y + 5}">₹</text>`; box.append(g);
-  }
-  $('spendOut').textContent = rs(e.spend); $('percentOut').textContent = e.percent + '%';
-  $('spend').setAttribute('aria-valuetext', rs(e.spend)); $('percent').setAttribute('aria-valuetext', e.percent + '%');
+  const e = earned();
+  for (const [k, v] of [['spend', rs(e.spend)], ['percent', e.percent + '%'], ['years', e.years]]) { $(k + 'Out').textContent = v; $(k).setAttribute('aria-valuetext', v) }
+  $('growTitle').textContent = t('growTitle', e);
+  [0, e.saved, e.grown].forEach((v, i) => { const d = $('grow').children[i]; d.querySelector('dd').textContent = rs(v); d.querySelector('i').style.width = v / e.grown * 100 + '%' });
   $('earnSum').textContent = t('earnSum', Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v.toLocaleString('en-IN')])));
 }
-$('spend').oninput = $('percent').oninput = () => { hush(); drawEarn() };
+$('spend').oninput = $('percent').oninput = $('years').oninput = () => { hush(); drawEarn() };
 $('earnSay').onclick = () => speak({ key: 'earnSum', lang, values: earned() }, $('earnSay'));
+
+/* The phone: the same digital card, in an app or at a counter */
+let place = 'app', shops = [];
+const HOW = { app: ['app1', 'app2', 'app3'], shop: ['app1', 'shop2', 'shop3'] };
+function drawPhone() {
+  const shop = place === 'shop';
+  document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === place));
+  $('how').replaceChildren(...HOW[place].map(k => el('li', '', t(k))));
+  $('screen').className = place; $('screenText').textContent = t(shop ? 'phoneShow' : 'phoneAdded'); $('screenBrand').textContent = shop ? 'Croma' : 'Swiggy';
+  $('whereTitle').textContent = t(shop ? 'whereShop' : 'whereApp');
+  $('where').replaceChildren(...(shop ? shops : Object.keys(base)).map(b => { const li = el('li'); li.append(icon(ICONS[b] || 'box'), el('span', '', b)); return li }));
+}
+document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { hush(); place = b.dataset.place; drawPhone() });
+$('howSay').onclick = () => speak({ key: [...HOW[place], 'codeSafe'].join('+'), lang }, $('howSay'));
 
 /* Cards and prices */
 const gone = c => c.expiry && days(c.expiry) < 0 ? 1 : 0;
@@ -182,6 +213,7 @@ function drawAnswer({ plan: p }) {
     const count = {}; p.buy.cards.forEach(c => count[c] = (count[c] || 0) + 1);
     s.push(row('new', t('buyFrom', p.buy), p.buy.total, t('cardsList', { list: Object.entries(count).sort((a, b) => b[0] - a[0]).map(([c, n]) => `${n} × ${rs(c)}`).join(', ') }), t('saves', { percent: p.buy.percent, x: rs(p.buy.saving) })));
     if (p.buy.code) s.at(-1).append(el('small', 'code', t('useCode', p.buy)));
+    s.at(-1).append(el('small', '', t(shops.includes(p.brand) ? 'howShop' : 'howApp', p)));
     if (p.buy.url) { const a = el('a', '', t('openStore', p.buy)); a.href = p.buy.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; s.at(-1).append(a) }
   }
   if (p.pay_directly) s.push(row('', t('payRest'), p.pay_directly));
@@ -287,7 +319,7 @@ async function setLang(l) {
   if (!rec) micFace('mic');
   document.querySelectorAll('.listen').forEach(b => face(b, 'listen'));
   if (message) status(...message);
-  drawDemo(); drawEarn(); drawCards(); drawOffers(); refresh();
+  { const seen = $('flow').classList.contains('out'); drawFlow(); $('flow').classList.toggle('out', seen) } drawDemo(); drawEarn(); drawPhone(); drawCards(); drawOffers(); refresh();
 }
 function setBig(on) { store.set('big', on); document.documentElement.classList.toggle('big', on); $('bigger').setAttribute('aria-pressed', on) }
 $('bigger').onclick = () => setBig($('bigger').getAttribute('aria-pressed') !== 'true');
@@ -300,8 +332,9 @@ $('sample').onclick = () => {
 };
 setBig(store.get('big', false));
 Promise.all([fetch('words/en.json').then(r => r.json()), api('catalog')]).then(async ([w, c]) => {
-  words.en = w; base = c.brands;
+  words.en = w; base = c.brands; shops = c.shops;
   for (const s of [$('brand'), $('cardForm').brand]) s.replaceChildren(...Object.keys(base).map(b => new Option(b)));
   $('brands').replaceChildren(...Object.keys(base).map(b => { const li = el('li'), x = btn(''); x.append(icon(ICONS[b] || 'box'), el('span', '', b)); x.onclick = () => askAmount(b); li.append(x); return li }));
-  const wanted = lang; lang = 'en'; await setLang(wanted); if (wanted !== lang) setLang('en');
+  const wanted = lang; lang = 'en'; await setLang(wanted); if (wanted !== lang) await setLang('en');
+  firstPour.observe($('flow'));
 }).catch(() => $('status').textContent = 'Ruko could not load. Refresh to try again. / Ruko नहीं खुला। पेज फिर से खोलिए।');

@@ -13,6 +13,13 @@ NAMES = ("Ruko", "Sarvam")       # "Sarvam" would turn into "everything"
 CLEARER = {"answerSave": "Wait a moment. You can save {x}.", "check": "Check this", "left": "Money left on the card", "stop": "Stop the sound", "close": "Close this message", "listen": "Listen to the audio",
            "keyLeft": "Still to be paid", "amount": "Amount of money", "langLabel": "Choose a language", "cancel": "Go back", "undo": "Undo this change",
            "sayWait": "Wait a moment!", "off": "{percent}% discount", "photoClear": "Start again", "cardsFrom": "cards starting from {x}", "add": "Add a gift card",
+           "earnSum": "If you spend ₹{spend} every month with cards at {percent}% discount, you save ₹{month} every month. In {years} years you save ₹{saved}. If you keep these savings in a bank deposit with a yearly interest rate of {rate}%, they grow to ₹{grown}.",
+           "codeSafe": "This code is like cash. Show it only at the time of payment. If a stranger calls you or messages you and asks for the code, do not give it.",
+           "shop2": "At the shop, first ask the shopkeeper: Do you accept gift cards? Ask this before the bill is made.",
+           "storesHelp": "These two stores sell digital gift cards of many brands. Open them from here. Before you pay, check that the website address is the same. Ruko does not earn any money from these stores.",
+           "growKeep": "Pay with gift cards and keep the savings in a bank deposit",
+           "fallCards": "You buy things worth {value} but pay only {paid}. You save {kept}.", "youPay": "You will pay {x}",
+           "fallTitle": "Money keeps leaving your wallet. Save some of it.",
            "answerHave": "Wait a moment. You already have {x} on a gift card."}
 
 

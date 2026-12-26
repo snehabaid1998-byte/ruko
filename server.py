@@ -22,7 +22,7 @@ HERE = Path(__file__).parent
 CATALOG = json.loads((HERE / "offers.json").read_text(encoding="utf-8"))
 BRANDS = list(CATALOG["brands"])
 WORDS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (HERE / "public" / "words").glob("*.json")}
-READ_ALOUD = {"lead", "demo0", "demo1", "demo2", "demo3", "earnSum", "way1", "way2", "way3", "whyText", "notText", "cardsHelp", "offersHelp"}
+READ_ALOUD = {"lead", "fallLead", "demo0", "demo1", "demo2", "demo3", "earnSum", "app1", "app2", "app3", "shop2", "shop3", "codeSafe", "storesHelp", "way1", "way2", "way3", "whyText", "notText", "cardsHelp", "offersHelp"}
 MAX_BODY = 1_500_000           # about 30 seconds of 16 kHz audio, or one shrunk photo, base64 encoded
 DAILY_LIMIT = int(os.environ.get("RUKO_DAILY_LIMIT", "400"))
 recent, today_count = defaultdict(deque), [india_today(), 0]
@@ -105,6 +105,9 @@ def make_sense(text, today=None):
     if found["intent"] == "unknown" or not found["brand"]:
         return {**found, "choices": [], "amounts": []}
     brands, amounts = voice.double_check(text, BRANDS, found["brand"], found["amount"])
+    worked_out = voice.quarters(text)
+    if len(worked_out) == 1 and found["amount"] and worked_out[0] != found["amount"]:
+        amounts = [worked_out[0], found["amount"]]
     return {**found, "choices": brands, "amounts": amounts}
 
 
@@ -146,7 +149,7 @@ def page_text(d):
     keys = str(d["key"]).split("+")          # "way1+way2" reads two pieces in a row
     if len(keys) > 4 or not set(keys) <= READ_ALOUD:
         raise Problem("badRequest")
-    values = {str(k): int(number(v, 0, 100000)) for k, v in (d.get("values") or {}).items()}
+    values = {str(k): int(number(v, 0, 1000000)) for k, v in (d.get("values") or {}).items()}
     text = " ".join(WORDS[lang][k] for k in keys).format(**values)
     text = re.sub(r"₹(\d(?:[\d,]*\d)?)", rf"\1 {WORDS[lang]['rupees']}", text)
     return text.replace("rupees gift card", "rupee gift card"), lang
