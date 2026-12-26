@@ -18,9 +18,9 @@ const t = (key, v = {}) => (words[lang][key] || words.en[key] || key).replace(/\
 const offersFor = b => (base[b] || []).filter(o => !o.ends || o.ends >= iso(new Date()));
 
 async function api(path, data) {
-  let r; try { r = await fetch('/api/' + path, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) }
+  let r; try { r = await fetch('/api/' + path, data && { signal: AbortSignal.timeout?.(45000), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) }
   catch { throw Error('offline') }
-  const d = await r.json(); if (!r.ok) throw Error(d.error); return d;
+  const d = await r.json().catch(() => { throw Error('sarvamDown') }); if (!r.ok) throw Error(d.error); return d;
 }
 /* Messages are kept as a key and values, so they change language with the page */
 let message = null;
@@ -166,7 +166,7 @@ async function check(brand, amount, aloud) {
   const mine = ++turn; hush();
   const a = await api('plan', { brand, amount, lang, wallet: cards });
   if (mine !== turn) return;
-  if (message?.[0] === 'needAmount') status();
+  if (['needAmount', 'tooMuch'].includes(message?.[0])) status();
   current = a; $('brand').value = brand; if (amountNow() !== amount) $('amount').value = amount; drawAnswer(a);
   if (aloud) { show(); $('answerTitle').focus({ preventScroll: true }); speak(a, $('play')) }
 }
@@ -192,13 +192,14 @@ function drawAnswer({ plan: p }) {
   $('example').textContent = p.buy ? t('priceNote', { date: nice(p.buy.checked) }) : '';
   $('paid').hidden = !p.used;
 }
-function askAmount(brand) {
-  turn++; hush(); current = null; status('needAmount', { brand }); $('brand').value = brand; $('amount').value = '';
+function askAmount(brand, keep) {
+  turn++; hush(); current = null; status('needAmount', { brand }); $('brand').value = brand; if (!keep) $('amount').value = '';
   $('answerTitle').textContent = t('enterAmount'); for (const k of ['steps', 'bar', 'sum', 'example']) $(k).replaceChildren(); $('acts').hidden = true;
   show(); $('amount').focus({ preventScroll: true });
 }
-const amountNow = () => { const n = Number($('amount').value.replace(/[,\s₹]/g, '')); return Number.isInteger(n) && n > 0 && n <= 100000 ? n : 0 };
-function refresh() { if ($('answer').hidden) return; if (amountNow()) check($('brand').value, amountNow()).catch(failed); else if (!current) $('answerTitle').textContent = t('enterAmount') }
+const typedAmount = () => Math.ceil(Number($('amount').value.replace(/[,\s₹]/g, ''))) || 0;      // paise round up
+const amountNow = () => { const n = typedAmount(); return n > 0 && n <= 100000 ? n : 0 };
+function refresh() { if ($('answer').hidden) return; if (amountNow()) check($('brand').value, amountNow()).catch(failed); else if (typedAmount() > 100000) { askAmount($('brand').value, true); status('tooMuch') } else if (!current) $('answerTitle').textContent = t('enterAmount') }
 $('brand').onchange = refresh; $('amount').oninput = refresh; $('play').onclick = () => current && speak(current, $('play'));
 $('quick').append(...[200, 500, 800, 1500].map(n => { const b = btn('', rs(n)); b.onclick = () => { $('amount').value = n; refresh() }; return b }));
 $('paid').onclick = () => {
@@ -212,14 +213,29 @@ $('paid').onclick = () => {
 function askBrand(d, x) {
   status('whichBrand', { x }); const go = brand => () => d.intent === 'add_card' ? (status(), openCard({ brand, balance: d.amount, expiry: d.expiry })) : d.amount ? (status(), check(brand, d.amount, true).catch(failed)) : askAmount(brand);
   const none = btn('', t('noneOfThese')); none.onclick = () => { status(); $('mic').focus() };
-  $('choices').replaceChildren(...d.choices.map(b => { const e = btn('', b); e.onclick = go(b); return e }), none); setTimeout(() => $('choices').firstChild?.focus());
+  offer(d.choices.map(b => [b, go(b)]), none);
+}
+function offer(list, none) {
+  $('choices').replaceChildren(...list.map(([label, pick]) => { const e = btn('', label); e.onclick = pick; return e }), none); setTimeout(() => $('choices').firstChild?.focus());
+}
+/* The two models disagreed about an amount said in words */
+function askWhichAmount(d, x) {
+  status('whichAmount', { x }); const use = n => d.intent === 'add_card' ? (status(), openCard({ brand: d.brand, balance: n, expiry: d.expiry })) : n ? (status(), check(d.brand, n, true).catch(failed)) : askAmount(d.brand);
+  const none = btn('', t('noneOfThese')); none.onclick = () => use(null);
+  offer(d.amounts.map(n => [rs(n), () => use(n)]), none);
+}
+/* Answer in the language they used, unless they picked one themselves */
+async function follow(l) {
+  if (!l || l === lang || store.get('picked', false)) return;
+  const before = lang; await setLang(l); if (lang === l) toast('switched', () => { store.set('picked', true); setLang(before) });
 }
 const micFace = key => { $('micLabel').dataset.t = key; $('micLabel').textContent = t(key) };
 async function understand(data) {
   $('mic').disabled = true; micFace('micWait'); status();
   try {
-    const d = await api('hear', data), x = d.heard; status('heard', { x });
+    const d = await api('hear', data), x = d.heard; await follow(d.lang); status('heard', { x });
     if (d.choices?.length && d.intent !== 'unknown') askBrand(d, x);
+    else if (d.amounts?.length) askWhichAmount(d, x);
     else if (d.intent === 'add_card' && d.brand) openCard({ brand: d.brand, balance: d.amount, expiry: d.expiry });
     else if (d.intent === 'unknown') status('needBoth', { x });
     else if (!d.brand) status('unknownBrand', { x });
@@ -275,7 +291,7 @@ async function setLang(l) {
 }
 function setBig(on) { store.set('big', on); document.documentElement.classList.toggle('big', on); $('bigger').setAttribute('aria-pressed', on) }
 $('bigger').onclick = () => setBig($('bigger').getAttribute('aria-pressed') !== 'true');
-$('lang').onchange = () => setLang($('lang').value);
+$('lang').onchange = () => { store.set('picked', true); setLang($('lang').value) };
 document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak({ key: b.dataset.say, lang }, b));
 $('add').onclick = () => openCard();
 $('sample').onclick = () => {

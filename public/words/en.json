@@ -128,5 +128,8 @@
 "sayThen": "Then buy {total} rupees in gift cards from {store}. You save {saving} rupees.",
 "sayBuy": "Buy {total} rupees in gift cards from {store}. You save {saving} rupees.",
 "sayCode": "Use the code on your screen and pay by UPI.",
-"sayRest": "Pay the last {rest} rupees normally."
+"sayRest": "Pay the last {rest} rupees normally.",
+"whichAmount": "I heard: “{x}”. Which amount is right?",
+"switched": "Ruko switched to your language.",
+"tooMuch": "Ruko works for orders up to ₹1,00,000."
 }

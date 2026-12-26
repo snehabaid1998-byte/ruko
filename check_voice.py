@@ -28,7 +28,7 @@ def one(c):
 def spoken(a):
     text, lang = a
     r = voice.client().text_to_speech.convert(text=text, language_code=lang, model="bulbul:v4-flash", speaker="roopa_hi_companion" if lang == "hi-IN" else "aparna_en_companion", speech_sample_rate=16000)
-    heard = voice.listen(base64.b64decode(r.audios[0]), BRANDS)
+    heard = voice.listen(base64.b64decode(r.audios[0]), BRANDS)[0]
     return f"voice: {text} -> heard '{heard}' -> {voice.understand(heard, BRANDS, T)}"
 with ThreadPoolExecutor(4) as ex:
     for line in ex.map(one, CASES): print(line)

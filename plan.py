@@ -1,5 +1,10 @@
 """Works out the cheapest way to pay. Plain arithmetic only: no AI touches the numbers."""
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+
+
+def india_today():
+    """Hosts often run on UTC, where the date changes at 5:30 in the Indian morning."""
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
 
 
 def best_fill(amount, sizes):
@@ -32,7 +37,7 @@ def range_fill(amount, low, high):
 
 def make_plan(brand, amount, wallet, offers, today=None):
     """Use cards you already own (soonest expiry first), then buy only what this order needs."""
-    today = today or date.today()
+    today = today or india_today()
     amount = int(amount)
     mine = [c for c in wallet if c["brand"] == brand and c["balance"] > 0
             and (not c.get("expiry") or date.fromisoformat(c["expiry"]) >= today)]

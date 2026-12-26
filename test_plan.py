@@ -3,9 +3,11 @@ import re
 import unittest
 from datetime import date
 from pathlib import Path
+import voice
 from plan import best_fill, make_plan, range_fill, say
 
 WORDS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in Path(__file__).parent.glob("public/words/*.json")}
+BRANDS = list(json.loads((Path(__file__).parent / "offers.json").read_text(encoding="utf-8"))["brands"])
 T = date(2026, 12, 25)
 A = {"store": "A", "percent": 4, "sizes": [100, 250, 500]}
 B = {"store": "B", "percent": 5, "sizes": [500]}
@@ -66,6 +68,26 @@ class PlanTest(unittest.TestCase):
                 self.assertEqual(gaps(text), gaps(WORDS["en"][key]), (lang, key))
             text = say(make_plan("Swiggy", 850, [card(350)], [B], T), words)
             self.assertTrue(all(x in text for x in ("350", "500", "25")), (lang, text))
+
+
+class UnderstandTest(unittest.TestCase):
+    """The plain rules around the models. None of these call Sarvam."""
+    def test_two_shops_joined_by_or_always_asks(self):
+        self.assertEqual(voice.either("Uber OR BookMyShow, ₹400", BRANDS), ["Uber", "BookMyShow"])
+        self.assertEqual(voice.either("Myntra ya Flipkart se 1500", BRANDS), ["Flipkart", "Myntra"])
+        self.assertEqual(voice.either("Amazon for a Croma fridge", BRANDS), [])
+
+    def test_backup_reader_needs_one_shop_and_one_number(self):
+        self.assertEqual(voice.simple_read("swiggy, 1,250 rupees", BRANDS)["amount"], 1250)
+        for text in ("Swiggy or Zomato 500", "Swiggy", "Swiggy 350, no 450", "Swiggy 900000"):
+            self.assertIsNone(voice.simple_read(text, BRANDS), text)
+
+    def test_asks_only_when_prism_does_not_back_the_pick(self):
+        self.assertEqual(voice.unsure("150", {"150": 0.9, "1500": 0.1}, 0.6), [])
+        self.assertEqual(voice.unsure("1500", {"150": 0.9, "1500": 0.02, "other": 0.08}, 0.6), ["1500", "150"])
+
+    def test_an_expiry_date_means_a_card(self):
+        self.assertEqual(voice.clean('{"intent": "spend", "brand": "Zomato", "amount": 500, "expiry": "2026-12-27"}', BRANDS, T)["intent"], "add_card")
 
 
 if __name__ == "__main__":

@@ -22,12 +22,17 @@ Built for the Sarvam Year-End Hackathon, Save More Money track.
 |---|---|
 | Saaras v4 | Turns mixed-language speech into text |
 | Sarvam 105B Conversations | Finds the brand, amount and expiry in the sentence |
-| Sarvam Prism | Gives a probability for every brand. If it isn't sure, or disagrees with Sarvam 105B, Ruko asks instead of guessing |
+| Sarvam Prism | Double-checks the brand, and any amount said in words ("dedh sau" is ₹150, not ₹1,500). If it doesn't back Sarvam 105B, Ruko asks instead of guessing |
+| Language Identification | Notices which language a sentence is typed in, so Ruko answers in it. For speech, Saaras does this |
 | Bulbul v4 Flash | Speaks the answer, and reads the page aloud, in 11 languages |
 | Document AI | Fills in a card's brand, balance and expiry from a photo |
 | Sarvam Translate | Translated the page and spoken answers into 9 languages (`make_words.py`) |
 
 The AI never does the money math. `plan.py` works out the answer with plain arithmetic, and `test_plan.py` checks it.
+
+## How accurate is it?
+
+`check_accuracy.py` runs labelled sentences in 11 languages through Ruko and counts what it gets right, what it asks about, and what it gets wrong. Run it with `fresh` for sentences kept out of the tuning, and add `voice` to have them spoken and heard. The speech is made by Bulbul, not recorded from people, so expect real voices to be harder.
 
 ## Accessibility
 

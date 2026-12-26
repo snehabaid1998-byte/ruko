@@ -6,14 +6,17 @@ import json
 import os
 import re
 import time
+import wave
 from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from sarvamai import BadRequestError
+
 import voice
-from plan import make_plan, say
+from plan import india_today, make_plan, say
 
 HERE = Path(__file__).parent
 CATALOG = json.loads((HERE / "offers.json").read_text(encoding="utf-8"))
@@ -22,7 +25,7 @@ WORDS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (HERE / "pub
 READ_ALOUD = {"lead", "demo0", "demo1", "demo2", "demo3", "earnSum", "way1", "way2", "way3", "whyText", "notText", "cardsHelp", "offersHelp"}
 MAX_BODY = 1_500_000           # about 30 seconds of 16 kHz audio, or one shrunk photo, base64 encoded
 DAILY_LIMIT = int(os.environ.get("RUKO_DAILY_LIMIT", "400"))
-recent, today_count = defaultdict(deque), [date.today(), 0]
+recent, today_count = defaultdict(deque), [india_today(), 0]
 
 
 HAPPY = {"demo3", "earnSum"}
@@ -37,8 +40,8 @@ def spend_credit(ip):
     now, q = time.time(), recent[ip]
     while q and now - q[0] > 60:
         q.popleft()
-    if today_count[0] != date.today():
-        today_count[:] = [date.today(), 0]
+    if today_count[0] != india_today():
+        today_count[:] = [india_today(), 0]
     if len(q) >= 20 or today_count[1] >= DAILY_LIMIT:
         raise Problem("busy")
     q.append(now)
@@ -82,20 +85,47 @@ def answer(d):
     return {"plan": p, "text": text, "lang": lang, "sig": sign(text, lang)}
 
 
+def make_sense(text, today=None):
+    """Sarvam 105B pulls out the details, then Prism checks the brand and amount."""
+    try:
+        found = voice.understand(text, BRANDS, today)
+    except Exception:
+        found = voice.simple_read(text, BRANDS)
+        if not found:
+            raise
+        return {**found, "choices": [], "amounts": []}
+    options = voice.either(text, BRANDS)
+    if len(options) > 1:
+        numbers = voice.digits(text)
+        if not found["amount"] and len(numbers) == 1 and 0 < numbers[0] <= 100000:
+            found["amount"] = numbers[0]
+        return {**found, "intent": "add_card" if found["intent"] == "add_card" else "spend", "brand": options[0], "choices": options, "amounts": []}
+    if not found["brand"] and len(voice.words_in(text, BRANDS)) < 2:       # just "800" or "800 rupees"
+        found["intent"] = "unknown"
+    if found["intent"] == "unknown" or not found["brand"]:
+        return {**found, "choices": [], "amounts": []}
+    brands, amounts = voice.double_check(text, BRANDS, found["brand"], found["amount"])
+    return {**found, "choices": brands, "amounts": amounts}
+
+
 def hear(d, ip):
     spend_credit(ip)
     if d.get("audio"):
-        text = voice.listen(base64.b64decode(d["audio"]), BRANDS)
+        try:
+            sound = base64.b64decode(d["audio"])
+            text, spoken = ("", None) if voice.is_silent(sound) else voice.listen(sound, BRANDS)
+        except (ValueError, EOFError, wave.Error, BadRequestError):
+            raise Problem("badRecording")
     else:
-        text = str(d.get("text") or "")
+        text, spoken = str(d.get("text") or ""), None
     text = text.strip()[:300]
     if not text:
         raise Problem("notHeard")
-    # Two models read the sentence at once. Sarvam 105B pulls out the details, Prism says how sure the brand is.
     with ThreadPoolExecutor(2) as both:
-        details, odds = both.submit(voice.understand, text, BRANDS), both.submit(voice.brand_odds, text, BRANDS)
-        found, unsure = details.result(), voice.other_brands(details.result()["brand"], odds.result())
-    return {"heard": text, **found, "choices": unsure}
+        meaning = both.submit(make_sense, text)
+        code = both.submit(voice.language_of, text, BRANDS).result()
+    lang = (spoken if code is None and d.get("audio") else code or "")[:2]
+    return {"heard": text, **meaning.result(), "lang": lang if lang in WORDS else None}
 
 
 def card(d, ip):
