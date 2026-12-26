@@ -36,7 +36,9 @@ function toast(key, undo) {
 
 /* Reading aloud: one voice at a time, tap again to stop */
 const sound = new Audio(), clips = new Map(); let speaking = null;
-function face(b, state) { b.replaceChildren(icon(state === 'listen' ? 'sound' : 'stop'), el('span', '', t(state))); b.setAttribute('aria-pressed', state !== 'listen') }
+function face(b, state) {                    // keep the same knob, so it can slide
+  if (!b.firstChild) b.append(icon('sound'), el('span'));
+  b.querySelector('use').setAttribute('href', state === 'listen' ? '#i-sound' : '#i-stop'); b.lastChild.textContent = t(state); b.setAttribute('aria-pressed', state !== 'listen') }
 function hush() { sound.pause(); if (speaking) face(speaking, 'listen'); speaking = null }
 async function speak(data, b) {
   if (speaking === b) return hush();

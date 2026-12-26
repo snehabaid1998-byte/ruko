@@ -30,7 +30,7 @@
 <header>
   <span class="logo">Ruko <span lang="hi">रुको</span></span>
   <div class="tools">
-    <button type="button" id="bigger" aria-pressed="false"><span aria-hidden="true">A<b>A</b></span><span class="sr" data-t="bigger"></span></button>
+    <button type="button" id="bigger" aria-pressed="false"><span aria-hidden="true">A</span><b aria-hidden="true">A</b><span class="sr" data-t="bigger"></span></button>
     <select id="lang" data-aria="langLabel"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="bn" lang="bn">বাংলা</option><option value="ta" lang="ta">தமிழ்</option><option value="te" lang="te">తెలుగు</option><option value="mr" lang="mr">मराठी</option><option value="gu" lang="gu">ગુજરાતી</option><option value="kn" lang="kn">ಕನ್ನಡ</option><option value="ml" lang="ml">മലയാളം</option><option value="pa" lang="pa">ਪੰਜਾਬੀ</option><option value="od" lang="or">ଓଡ଼ିଆ</option></select>
   </div>
 </header>
@@ -53,7 +53,7 @@
     <section class="fall" aria-labelledby="f">
       <h2 id="f" data-t="fallTitle"></h2>
       <p data-t="fallLead"></p>
-      <div class="row" role="group" aria-labelledby="f"><button type="button" class="line" data-way="direct" data-t="growPay"></button><button type="button" class="line" data-way="cards" data-t="growCard"></button></div>
+      <div class="switch" role="group" aria-labelledby="f"><button type="button" data-way="direct" data-t="growPay"></button><button type="button" data-way="cards" data-t="growCard"></button></div>
       <p id="fallSum" class="sum" aria-live="polite"></p>
       <div id="flow"><svg id="wallet" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="150" rx="20"/><path class="seam" vector-effect="non-scaling-stroke" d="M12 24h376M12 138h376"/></svg><i class="clasp" aria-hidden="true"></i><ul id="stream"></ul></div>
       <p id="fallNote" class="quiet"></p>
@@ -111,7 +111,7 @@
     <div>
       <h2 id="ph" data-t="phoneTitle"></h2>
       <p data-t="phoneLead"></p>
-      <div class="row" role="group" aria-labelledby="ph"><button type="button" class="line" data-place="app" data-t="phoneApp"></button><button type="button" class="line" data-place="shop" data-t="phoneShop"></button></div>
+      <div class="switch" role="group" aria-labelledby="ph"><button type="button" data-place="app" data-t="phoneApp"></button><button type="button" data-place="shop" data-t="phoneShop"></button></div>
       <ol id="how"></ol>
       <p class="safe" data-t="codeSafe"></p>
       <div class="row"><button type="button" class="listen" id="howSay"></button></div>
@@ -170,7 +170,7 @@
   <h2 id="photoTitle" data-t="photoTitle"></h2>
   <p id="photoHelp" data-t="photoHelp"></p>
   <canvas id="photo" aria-hidden="true"></canvas>
-  <label class="tick"><input type="checkbox" id="hidden" aria-describedby="photoErr"><span data-t="photoOk"></span></label>
+  <label class="tick"><input type="checkbox" role="switch" id="hidden" aria-describedby="photoErr"><span data-t="photoOk"></span></label>
   <p class="err" id="photoErr" role="alert"></p>
   <div class="row"><button class="solid" id="photoRead" value="read" data-t="photoRead"></button><button type="button" class="line" id="photoClear" data-t="photoClear"></button><button class="line" value="cancel" data-t="cancel"></button></div>
 </form></dialog>

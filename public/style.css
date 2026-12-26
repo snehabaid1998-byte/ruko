@@ -25,15 +25,11 @@ button{cursor:pointer;border:0;background:none;min-height:48px;padding:0 1.1em}
 header{background:var(--dust);margin-bottom:-1px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 20px}
 .logo{font-size:1.5rem;font-weight:700}
 .tools{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
-#bigger{background:#fff;border-radius:10px;padding-inline:.7em;font-weight:700;font-size:.9rem}#bigger b{font-size:1.45rem}
-#bigger[aria-pressed=true]{background:var(--ink);color:#fff}
 #lang{width:auto;min-height:48px;border:0;font-size:1rem;font-weight:700;padding-right:8px}
 
 .hero{background:var(--dust);padding:12px 20px 40px;display:grid;gap:36px;position:relative}
 .ask{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
 .lead{max-width:34ch;font-size:1.1rem;text-wrap:pretty}
-.listen{display:inline-flex;align-items:center;gap:.45em;background:#fff;border:2px solid var(--ink);border-radius:10px;font-weight:700;padding:0 1em 0 .75em}
-.listen[aria-pressed=true]{background:var(--ink);color:#fff}
 #mic{width:13rem;height:13rem;max-width:80vw;max-height:80vw;padding:0;margin-top:8px;filter:drop-shadow(0 7px 0 var(--ink));position:relative;transition:transform .12s}
 #mic::before,#mic>span{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
 #mic::before{content:"";position:absolute;inset:0;background:var(--shell)}
@@ -55,7 +51,7 @@ input:not([type=range]),select{display:block;width:100%;min-width:0;min-height:5
 
 .ask,.demo,.answer,.facts>*,.lists>*{min-width:0}
 .demo{padding:52px 20px;display:grid;align-items:start;gap:14px 72px}.demo>*{min-width:0;width:100%;max-width:34rem;margin-inline:auto}
-.fall{width:100%;max-width:32rem;margin:0 auto;min-width:0}.fall{--soft:var(--ink)}.fall h2+p{margin-top:8px}.fall [aria-pressed=true]{background:var(--ink);color:#fff}
+.fall{width:100%;max-width:32rem;margin:0 auto;min-width:0}.fall{--soft:var(--ink)}.fall h2+p{margin-top:8px}
 /* cards slide out from behind the wallet, one after another, and settle */
 #flow{position:relative;margin:22px 0 14px}
 #wallet{display:block;position:relative;z-index:9;width:100%;height:8.4rem;filter:drop-shadow(0 6px 10px rgb(28 47 77/.35))}#wallet rect{fill:var(--bean)}#wallet .seam{fill:none;stroke:var(--rose);stroke-width:1.5;stroke-dasharray:6 5}
@@ -97,13 +93,12 @@ input[type=range]{display:block;width:100%;height:48px;margin:0;accent-color:var
 #steps small{font-size:1rem;grid-column:1/-1}#steps .save{color:var(--ink);font-weight:700}
 .sum{font-size:1.25rem;line-height:1.35;font-weight:700;margin-top:16px}.sum:empty,#example:empty{display:none}
 
-.earn{background:var(--ink);color:#fff;--soft:var(--shell);padding:64px 20px 52px;display:grid;gap:40px}.earn>*{min-width:0;width:100%;max-width:34rem;margin-inline:auto}.earn h2+p{margin:8px 0 24px}.earn :is(h2,h3,output){color:var(--shell)}.earn .sum{color:#fff}.earn .listen{color:var(--ink)}.earn .listen[aria-pressed=true]{background:var(--shell)}.earn input{accent-color:var(--rose)}.earn :focus-visible{outline-color:var(--shell);box-shadow:none}
+.earn{background:var(--ink);color:#fff;--soft:var(--shell);padding:64px 20px 52px;display:grid;gap:40px}.earn>*{min-width:0;width:100%;max-width:34rem;margin-inline:auto}.earn h2+p{margin:8px 0 24px}.earn :is(h2,h3,output){color:var(--shell)}.earn .sum{color:#fff}.earn input{accent-color:var(--rose)}.earn :focus-visible{outline-color:var(--shell);box-shadow:none}
 .earn label+label,#earnSum+p{margin-top:8px}.earn .sum+p{margin-top:8px}
 #growTitle{margin:0 0 14px;font-size:1.4rem}#grow{margin:0 0 14px;display:grid;gap:12px}#grow div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:end}#grow dt{font-weight:600}#grow dd{margin:0;font-size:1.35rem;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
 #grow i{grid-column:1/-1;height:18px;min-width:4px;border-radius:4px;background:var(--dust);transition:width .3s}#grow div:nth-child(2) i{background:var(--rose)}#grow div:nth-child(3) i{background:var(--shell)}
 .ways{display:grid;gap:22px;margin-top:36px}h3{margin:0 0 2px;font-size:1.2rem;line-height:1.3;font-weight:700}
 .phone{background:var(--shell);padding:52px 20px;display:grid;gap:36px}.phone>*{min-width:0;width:100%;max-width:34rem;margin-inline:auto}.phone h2+p{margin:8px 0 4px}
-.phone [aria-pressed=true]{background:var(--ink);color:#fff}
 #how{counter-reset:n;display:grid;gap:12px;margin:20px 0}#how li{counter-increment:n;display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:12px;align-items:center;font-size:1.1rem;font-weight:600}
 #how li::before{content:counter(n);display:grid;place-items:center;height:2.4rem;background:var(--bean);color:var(--shell);font-weight:700;border-radius:8px}
 .safe{font-weight:700;color:var(--bean)}
@@ -150,3 +145,30 @@ dialog label{margin-top:14px}.err{color:var(--bean);font-weight:700;margin-top:8
 /* Tamil, Telugu and Malayalam have long words */
 h1,h2,h3,p,small,b,dialog *{overflow-wrap:anywhere}#steps li{grid-template-columns:minmax(0,1fr) auto}
 :is([lang=ta],[lang=te],[lang=ml]) :is(h1,.answer h2){font-size:clamp(1.55rem,1rem + 2.4vw,2.6rem)}
+
+/* Buttons look like switches: a rounded track with a knob that slides across */
+:root{--knob:2.15rem;--slide:.22s cubic-bezier(.3,.7,.3,1)}
+button:not(#mic,.gift),#lang,#text{min-height:3rem;border-radius:1.5rem}
+#lang{padding-left:1em}#text{padding-inline:1.1rem}
+/* two choices, one knob */
+.switch,#bigger{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;padding:4px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:1.8rem;font-weight:700}
+.switch{max-width:27rem;margin-top:14px}
+.switch::before,#bigger::before{content:"";position:absolute;z-index:-1;inset:4px 50% 4px 4px;border-radius:1.5rem;background:var(--ink);transition:transform var(--slide)}
+.switch:has(:last-child[aria-pressed=true])::before,#bigger[aria-pressed=true]::before{transform:translateX(100%)}
+.switch button{min-width:0;padding:.35em .7em;font-weight:700;line-height:1.25;transition:color var(--slide)}.switch [aria-pressed=true]{color:#fff}
+#bigger{width:5.6rem;place-items:center}#bigger span:first-child{font-size:1rem;color:#fff}#bigger b{font-size:1.45rem;line-height:1}
+#bigger[aria-pressed=true] span:first-child{color:var(--ink)}#bigger[aria-pressed=true] b{color:#fff}
+/* one action: the knob crosses over while pressed, and Listen stays across while it plays */
+.listen,.solid,#brands button{--track:#fff;--ball:var(--ink);--face:#fff;position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--track);color:var(--ball);border:2px solid var(--ink);font-weight:700;padding:.3em 1.1rem .3em calc(var(--knob) + .85rem);line-height:1.25;transition:padding var(--slide),background-color var(--slide)}
+.solid{--track:var(--ink);--ball:#fff;--face:var(--ink)}
+.listen .ic,#brands .ic,.solid::before{position:absolute;left:4px;top:50%;width:var(--knob);height:var(--knob);margin-top:calc(var(--knob)/-2);padding:.42rem;border-radius:50%;background:var(--ball);color:var(--face);transition:left var(--slide)}
+.solid::before{content:"";box-sizing:border-box;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c2f4d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6l6 6-6 6'/%3E%3C/svg%3E") center/62% no-repeat}
+.listen[aria-pressed=true]{--track:var(--ink);--ball:#fff;--face:var(--ink)}
+.earn .listen[aria-pressed=true]{--track:var(--shell);--ball:var(--ink);--face:#fff}
+.listen[aria-pressed=true],:is(.listen,.solid,#brands button):active{padding:.3em calc(var(--knob) + .85rem) .3em 1.1rem}
+.listen[aria-pressed=true] .ic,:is(.listen,#brands button):active .ic,.solid:active::before{left:calc(100% - var(--knob) - 4px)}
+/* yes or no */
+.tick input{appearance:none;position:relative;width:3.4rem;height:2rem;border-radius:1rem;background:#fff;cursor:pointer;transition:background-color var(--slide)}
+.tick input::before{content:"";position:absolute;left:3px;top:50%;width:1.35rem;height:1.35rem;margin-top:-.675rem;border-radius:50%;background:var(--ink);transition:left var(--slide),background-color var(--slide)}
+.tick input:checked{background:var(--ink)}.tick input:checked::before{left:calc(100% - 1.35rem - 3px);background:#fff}
+@media(forced-colors:active){.switch [aria-pressed=true],#bigger[aria-pressed=true]{outline:3px solid Highlight}.tick input::before{background:ButtonText}}
